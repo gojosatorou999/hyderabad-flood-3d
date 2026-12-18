@@ -192,7 +192,7 @@ async function buildS2(el) {
   const P = framePlayer('s2', runs.n_frames, runs.frame_minutes, (t) => show(t));
   const caseName = { surface_only: 'Surface only (no pipes)', pipes_clog0: 'MOCK pipes, inlets clean', pipes_clog25: 'MOCK pipes, inlets 25 % clogged', pipes_clog50: 'MOCK pipes, inlets 50 % clogged', pipes_clog0_cap05: 'MOCK pipes, inlets clean, surcharge cap 0.5 (sensitivity)' };
   el.innerHTML = `<h2>3D-2 Drains: 1D/2D coupling (method demo)</h2>
-    <div class="box warn"><b>MOCK network.</b> ${net.label} Real GHMC/HMWSSB pipes are not public. Solver: simplified local-inertial pipes with a Preissmann slot (not SWMM).</div>
+    <div class="box warn"><b>MOCK network.</b> ${net.label} Real GHMC/HMWSSB pipes are not public. Solver: simplified local-inertial pipes with a Preissmann slot (not SWMM). Outfalls are assumed to have flap gates (no backflow from the nalas).</div>
     <label class="row">Case</label><select id="case">${cases.map((c) => `<option value="${c}">${caseName[c] || c}</option>`).join('')}</select>
     ${P.html}
     <label class="row"><input type="checkbox" id="xray" checked> X-ray: see pipes under the street</label>
@@ -260,23 +260,31 @@ async function buildS3(el) {
   const st0 = sc.storms[0];
   const P = framePlayer('s3', st0.frames, 10, (t) => show(t));
   const M = sc.methods;
+  const loto = {};
+  for (const k of ['A', 'B']) { try { loto[k] = (await loadStage(`s3/scores_loto_${k}.json`)).methods; } catch (e) { /* fold not run */ } }
+  loto[sc.tile] = M;
+  const row = (m, label) => `<tr><td>${label}</td><td>${M[m].csi.toFixed(3)}</td><td>${M[m].wet_rmse.toFixed(3)}</td><td>${(100 * M[m].vol_err).toFixed(1)} %</td></tr>`;
   el.innerHTML = `<h2>3D-3 Street level: downscaling (method demo)</h2>
     <div class="box warn">${sc.label}</div>
-    <label class="row">Storm on held-out Tile ${sc.tile}</label><select id="s3storm">${sc.storms.map((s) => `<option value="${s.id}">${s.total_mm} mm in ${s.duration_h} h (design storm shape, assumed)</option>`).join('')}
-      <option value="real2d">ILLUSTRATIVE: real 2D AI output, 13–14 Oct 2020</option></select>
+    <label class="row">Storm on Tile ${sc.tile}</label><select id="s3storm">${sc.storms.map((s) => `<option value="${s.id}">${s.total_mm} mm in ${s.duration_h} h (design storm shape, assumed)</option>`).join('')}</select>
     <label class="row">Show</label><select id="s3m">${Object.entries(methods).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
     ${P.html}
-    <div class="box"><b>Held-out Tile ${sc.tile} vs mock hi-res simulator, mock storms</b> (${sc.n_train_runs} training runs on tiles ${sc.train_tiles.join(', ')}; ${sc.n_test_runs} test runs; closed-loop check, not skill)
+    <div class="box"><b>Tile ${sc.tile} vs mock hi-res simulator, mock storms</b> (${sc.n_train_runs} training runs on tiles ${sc.train_tiles.join(', ')}; ${sc.n_test_runs} test runs; closed-loop check, not skill)
       <table><tr><th>Method</th><th>CSI ≥ 0.15 m</th><th>Wet RMSE (m)</th><th>Volume error</th></tr>
-      ${['unet', 'unet_vc', 'bilinear', 'bathtub'].map((m) => `<tr><td>${methods[m]}</td><td>${M[m].csi.toFixed(3)}</td><td>${M[m].wet_rmse.toFixed(3)}</td><td>${(100 * M[m].vol_err).toFixed(1)} %</td></tr>`).join('')}</table>
-      <p class="note">One held-out tile and ${sc.n_train_runs} training runs cannot show generalisation.</p></div>
-    <div class="box warn" id="real2dnote" style="display:none">${sc.real2d.label}</div>
+      ${row('unet', '<b>U-Net</b> (headline)')}${row('bilinear', 'Baseline: bilinear upsample')}${row('bathtub', 'Baseline: bathtub fill per 150 m cell')}
+      <tr><td colspan="4" class="note">With correction (added after seeing this tile's score):</td></tr>${row('unet_vc', 'U-Net + volume correction (volume exact by construction here)')}</table>
+      <p class="note">The U-Net beats the bathtub baseline only narrowly (CSI ${M.unet.csi.toFixed(3)} vs ${M.bathtub.csi.toFixed(3)}). Tile ${sc.tile} was used for a design choice (the volume correction), so it is no longer a clean test. Every tile saw the same 12 storm shapes: a held-out tile tests a new neighbourhood, not a new storm. In real use the correction would carry the 2D model's own error (wet RMSE 0.14 m). These numbers are a different test from the 2D model's CSI 0.89 (vs the real simulator); do not put them side by side.</p></div>
+    <div class="box"><b>Leave-one-tile-out</b> (train on two tiles, test on the third; mock simulator, mock storms)
+      <table><tr><th>Test tile</th><th>U-Net CSI</th><th>Bathtub CSI</th><th>Bilinear CSI</th><th>U-Net + correction CSI</th></tr>
+      ${['A', 'B', 'C'].filter((k) => loto[k]).map((k) => `<tr><td>${k}</td><td>${loto[k].unet.csi.toFixed(3)}</td><td>${loto[k].bathtub.csi.toFixed(3)}</td><td>${loto[k].bilinear.csi.toFixed(3)}</td><td>${loto[k].unet_vc.csi.toFixed(3)}</td></tr>`).join('')}</table></div>
+    <label class="row"><input type="checkbox" id="s3real"> Show the ILLUSTRATIVE downscale of the real 2D AI output (13–14 Oct 2020)</label>
+    <div class="box warn" id="real2dnote" style="display:none"><b>This view is not mock data.</b> It uses the AI surrogate v4 output for 13–14 Oct 2020. That model FAILED the real-flood check (10 of 15 reported places, no better than random built-up points), and 3D gate G0 is not met. No street-level truth exists for this picture: do not read it as street flooding. ${sc.real2d.label}</div>
     ${legendHTML()}`;
   P.wire();
   async function get(key) { if (!cache[key]) { status('Loading…'); cache[key] = await loadStage(`s3/${key}.u8.gz`, 'bin'); status(''); } return cache[key]; }
   async function show(t) {
     const sid = $('s3storm').value, m = $('s3m').value;
-    const real = sid === 'real2d';
+    const real = $('s3real').checked;
     $('real2dnote').style.display = real ? 'block' : 'none';
     let arr, frame = t;
     if (real) { arr = await get(`${sc.tile}_real2d_${m === 'coarse' || m === 'unet_vc' ? m : 'unet'}`); frame = 0; }
@@ -287,6 +295,8 @@ async function buildS3(el) {
   }
   $('s3storm').onchange = () => show(P.P.t);
   $('s3m').onchange = () => show(P.P.t);
+  $('s3real').checked = false;
+  $('s3real').onchange = () => show(P.P.t);
   V.tick = P.tick;
   V.refresh = () => show(P.P.t);
   await show(P.P.t);
@@ -370,7 +380,8 @@ async function buildS4(el) {
     <div class="box" id="s4box"></div>
     <div class="box"><b>ROM vs our own formulas on ${rel.length} held-out cases</b> (interpolation check only, not physical accuracy)
       <table><tr><th>Q, P (m³/s)</th><th>error vs its own field</th><th>vs a typical field</th></tr>${R.test_raw.map((t, i) => `<tr><td>${t[0].toFixed(2)}, ${t[1].toFixed(2)}</td><td>${(100 * rel[i]).toFixed(1)} %</td><td>${(100 * typ[i]).toFixed(1)} %</td></tr>`).join('')}</table>
-      <p class="note">POD keeps ${R.pod.r} modes (${(100 * R.pod.energy[R.pod.r - 1]).toFixed(1)} % of the variance). The worst cases are where the pump nearly matches the inflow and the field is small. The velocity arrows are ILLUSTRATIVE: a log-law profile is not physically meaningful in a filling sump. Arrow length is relative to the fastest point in the current field.</p></div>
+      <p class="note">POD keeps ${R.pod.r} modes (${(100 * R.pod.energy[R.pod.r - 1]).toFixed(1)} % of the variance). The worst cases are where the pump nearly matches the inflow and the field is small. The velocity arrows are ILLUSTRATIVE: a log-law profile is not physically meaningful in a filling sump. Arrow length is relative to the fastest point in the current field (that speed is given above, in m/s).</p>
+      <p class="note"><b>This demo flatters the method.</b> The first version reached 39 % error because the formulas had kinks (a volume cap, a wet/dry switch). We smoothed them so the ROM would work. Real CFD fields have sharp fronts, which POD handles worse.</p></div>
     <p class="note">ABSTRACT underbridge: ${g.x[nx - 1]} m long, ${W} m wide, sump ${g.sump_depth_m} m below the street (assumed). Snapshot ${R.params.snapshot_min} min after the inflow starts. No real place.</p>`;
   function update() {
     const tc = $('tc').value;
@@ -379,7 +390,7 @@ async function buildS4(el) {
     $('qv').textContent = Q.toFixed(2); $('pv').textContent = Pm.toFixed(2);
     if (tc !== '' && $('truth').checked) { field = R.test_truth[+tc]; src = 'our formula (not CFD)'; } else field = rom(Q, Pm);
     const { maxd, maxu } = draw(field, Q);
-    $('s4box').innerHTML = `<b>${src}</b><br>Deepest water: ${maxd.toFixed(2)} m · largest illustrative speed: ${maxu.toFixed(2)} m/s`;
+    $('s4box').innerHTML = `<b>${src}</b><br>Deepest water: ${maxd.toFixed(2)} m · longest arrow = ${maxu.toFixed(2)} m/s (illustrative speed)`;
     $('stats').innerHTML = `<b>ROM method demo, analytic stand-in, no CFD</b> · Q ${Q.toFixed(2)}, P ${Pm.toFixed(2)} m³/s · ${src}`;
   }
   $('q').oninput = () => { $('tc').value = ''; update(); };

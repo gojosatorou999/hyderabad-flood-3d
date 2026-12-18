@@ -132,7 +132,9 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--eval-only", action="store_true", help="load stages_data/s3_model/unet.pt instead of training")
-    eval_only = ap.parse_args().eval_only
+    ap.add_argument("--test-tile", default=None, help="leave-one-tile-out fold: train on the other tiles, score this one, write scores_loto_<tile>.json only")
+    args = ap.parse_args()
+    eval_only, fold = args.eval_only, args.test_tile
     torch.manual_seed(V("storms", "seed"))
     torch.set_num_threads(4)
     rng = np.random.default_rng(V("storms", "seed"))
@@ -147,12 +149,14 @@ def main():
                              total=float(d["total_mm"]), dur=float(d["duration_h"])))
         data[name] = dict(ch=ch, s=s, runs=runs, open=s["building"] == 0)
     train_t, test_t = V("grid", "train_tiles"), V("grid", "test_tiles")
+    if fold:
+        train_t, test_t = [k for k in TILES if k != fold], [fold]
     samples = [(k, ri, fi) for k in train_t for ri, r in enumerate(data[k]["runs"]) for fi in range(len(r["h"])) if r["h"][fi].max() > 0.02]
     print(f"training frames: {len(samples)} from {sum(len(data[k]['runs']) for k in train_t)} runs; max mass error "
           f"{max(abs(r['err']) for d in data.values() for r in d['runs']):.5f} %")
 
     model = UNet(7, V("downscaler", "widths"))
-    mpath = os.path.join(WORK, "s3_model", "unet.pt")
+    mpath = os.path.join(WORK, "s3_model", f"unet{'_loto_' + fold if fold else ''}.pt")
     steps, bs, ps = V("downscaler", "steps"), V("downscaler", "batch"), V("downscaler", "patch_px")
     opt = torch.optim.AdamW(model.parameters(), lr=V("downscaler", "lr"), weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=V("downscaler", "lr"), total_steps=steps)
@@ -215,6 +219,10 @@ def main():
     os.makedirs(os.path.join(WORK, "s3_model"), exist_ok=True)
     if not eval_only:
         torch.save(model.state_dict(), mpath)
+    if fold:
+        write_json(f"s3/scores_loto_{fold}.json", dict(test_tile=fold, train_tiles=train_t, methods=summary,
+                   label="Leave-one-tile-out fold, vs the MOCK hi-res simulator with mock storms (the same 12 storm shapes on every tile)."))
+        return
 
     # viewer data: held-out tile, the two wettest storms, every method
     k = test_t[0]

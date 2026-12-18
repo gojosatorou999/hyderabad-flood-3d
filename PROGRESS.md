@@ -164,6 +164,28 @@ The team's decision: build quick prototypes of the later stages with Lia's data 
 
 **Deploy:** `vercel.json` (static, `outputDirectory: viewer`) and `.vercelignore`. Not deployed; going public is the team's decision (data licences are in the README).
 
+**Reviewer P2: APPROVE WITH CHANGES.** Applied:
+1. **The Oct 2020 downscale is not mock data,** so it now sits behind a toggle that is off by default. Its own warning says it uses the AI surrogate v4 output, which FAILED the real-flood check (10/15, no better than random), that G0 is not met, and that no street truth exists.
+2. **Tile C was used for a design choice** (the volume correction was added after seeing its score). The page says so, and leave-one-tile-out folds were run (train on two tiles, test on the third):
+
+   | Test tile | U-Net CSI | Bathtub CSI | Bilinear CSI | U-Net + correction CSI | U-Net volume error |
+   |---|---|---|---|---|---|
+   | A | 0.344 | 0.257 | 0.002 | 0.357 | 38.7 % |
+   | B | 0.343 | 0.247 | 0.005 | 0.366 | 38.0 % |
+   | C | 0.351 | 0.291 | 0.046 | 0.368 | 43.2 % |
+
+   The U-Net beats the bathtub by about 0.06–0.10 CSI on every tile, and loses about 40 % of the volume without correction. All of this is against the mock simulator, with the same storm shapes on every tile.
+3. **Every tile saw the same 12 storm shapes,** so a held-out tile tests a new neighbourhood, not a new storm. Stated on the page.
+4. **3D-4 formulas were smoothed after the first 39 % errors,** which flatters the method (real CFD has sharp fronts). Stated on the page.
+5. **Wording:**
+   - the raw U-Net is the headline row, and the volume-corrected row is shown separately as "exact by construction here";
+   - the narrow margin over the bathtub is stated;
+   - in real use the correction would carry the 2D model's error;
+   - the page warns not to compare these numbers with the 2D CSI 0.89;
+   - the ROM shows the longest arrow's speed in m/s;
+   - the flap-gate assumption is stated in the 3D-2 tab.
+- **Reviewer guidance for the pitch:** show the main viewer, and show `stages.html` only if the panel asks how the full system would work, as a method demo. Keep Vercel Deployment Protection on until the data terms are decided. Stop adding prototype scope: the real gaps are data (GHMC pipes, finer terrain, observed flood points).
+
 ## Rules for the next stages (agreed with the reviewer, 18 Dec 2026)
 - **3D-2 (drains):** not before a real GHMC pipe network is found. A demo is allowed only with a drain layer labelled "assumed, synthetic, not GHMC data" where the panel can see it, and that layer must not feed any score.
 - **3D-3 (street level):** not before LiDAR or a DSM finer than about 10 m exists. Without one, a street-level view would only be the 150 m grid redrawn, which would mislead.

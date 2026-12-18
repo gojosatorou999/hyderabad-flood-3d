@@ -63,8 +63,14 @@ def main():
         check("Flooded" in pg.inner_text("#stats"), "3D-3: every method loads")
         pg.select_option("#s3m", "unet"); pg.wait_for_timeout(800)
         pg.screenshot(path=os.path.join(SHOTS, "s3_street.png"))
-        pg.select_option("#s3storm", "real2d"); pg.wait_for_timeout(1200)
-        check(pg.is_visible("#real2dnote") and "ILLUSTRATIVE" in pg.inner_text("#stats"), "3D-3: the real-2D downscale is labelled ILLUSTRATIVE")
+        check(not pg.is_checked("#s3real") and not pg.is_visible("#real2dnote"), "3D-3: the real-2D (Oct 2020) view starts off")
+        check("Leave-one-tile-out" in pg.inner_text("#panel") and pg.locator("#panel table").nth(1).locator("tr").count() >= 4,
+              "3D-3: leave-one-tile-out table lists all three test tiles")
+        pg.check("#s3real"); pg.wait_for_timeout(1200)
+        note = pg.inner_text("#real2dnote")
+        check(pg.is_visible("#real2dnote") and "FAILED the real-flood check" in note and "G0 is not met" in note and "ILLUSTRATIVE" in pg.inner_text("#stats"),
+              "3D-3: turning on the real-2D view shows its own warning (not mock data, FAILED real-flood check, G0 not met)")
+        pg.uncheck("#s3real"); pg.wait_for_timeout(500)
         # 3D-4
         pg.click("#tabs button[data-tab=s4]")
         pg.wait_for_selector("#status", state="hidden", timeout=120000); pg.wait_for_timeout(1500)
