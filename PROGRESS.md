@@ -56,6 +56,32 @@ The plan and its gates are in `docs/HYDERABAD_3D_FLOOD_MODEL_GUIDE.md`. The 2D m
 - **Still to do by the team:** the wifi-off test on the actual pitch laptop (`pitch/PITCH_CHECKLIST.md`). It can't be done from this PC.
 - **Reviewer checkpoint 2: APPROVE.** Its should-fix was that the FAIL box was not in the backup video. Done: the video now ends with a 6 s closing card (`pitch/closing_card.png`) showing the prototype badge, G0 not met, the Oct 2020 FAIL, the scores-vs-simulator line, the 150 m limit, the teal and burned-in assumption, no buildings, and next steps. The video is now 26.8 s. The checklist adds: play the video in the pitch laptop's own player, and say the scale bar is true at the front edge.
 
+## Reviewer task list, 19 Dec 2026 (no accounts, RTIs or licence decisions)
+
+1. **OSM counts** (`data_audit/osm_counts.md`; one combined Overpass `out count` query):
+   - waterways: drain 215, canal 71, stream 165, river 52, so **503 pieces**;
+   - waterway culverts: 129; `man_made=storm_drain` and `man_made=culvert`: 0;
+   - buildings: 800,760, of which height 179 and levels 1,916 (≤ 0.26 %).
+   - Verdict: enough nala geometry for an illustrative 3D-2 layer (reviewer's rough bar: 20). OSM heights cannot support buildings. OSM has no inlet or manhole data.
+2. **Terrain check** (`data_audit/terrain_check.md`): repeated the 2D build (bilinear to 30 m on the same origin, 5 × 5 mean, p20 in built-up cells) on the public GLO-30 tile.
+
+   | Cells | mean diff | p95 abs | max abs |
+   |---|---|---|---|
+   | non-built (89,648) | 0.000 m | 0.000 m | 2.17 m |
+   | built-up (28,048) | −0.013 m | 0.000 m | 12.2 m |
+
+   The maxima are bridge cells, which the 2D build interpolated. Verdict: **clean**, so 3D-3 can start from the same ground as 3D-1 when finer terrain exists.
+3. **3D-2 illustrative OSM nala layer**:
+   - Files: `viewer/data/demo_drains/osm_nalas.json`, built by `scripts/build_demo_drains.py` (503 lines, 14,093 points, 241 kB).
+   - Behaviour: checkbox off by default; a red, non-closable, sticky banner with the reviewer's exact text; its own legend entry; magenta lines.
+   - Rendering: drawn after the transparent water so they are not tinted away; clipped to the grid; heights interpolated from the ground mesh.
+   - Isolation: the export now records SHA-256 for all 28 data files, and gzip mtime=0 keeps re-exports byte-identical.
+   - Tests: `check_viewer_data.py` demo tests 1a–4 PASS. A deliberately broken banner was caught, so the test is not vacuous. `browser_check_demo.py` (headless Chrome): 13 checks PASS. Stats, scores, time and six hover depths are identical with the layer off and on; the banner stays while scrolling and when the storm changes; it hides when the layer is off; no console errors.
+   - Screenshot: `data_audit/demo_drains_banner.png`.
+4. **Next-steps slide**: `pitch/next_steps_slide.png` / `.md`, text only; it says "Nothing on this slide is built yet".
+
+Not started, per the reviewer: 3D-3 street view, a buildings layer, 3D-4 CFD, anything needing the real pipe network.
+
 ## Rules for the next stages (agreed with the reviewer, 18 Dec 2026)
 - **3D-2 (drains):** not before a real GHMC pipe network is found. A demo is allowed only with a drain layer labelled "assumed, synthetic, not GHMC data" where the panel can see it, and that layer must not feed any score.
 - **3D-3 (street level):** not before LiDAR or a DSM finer than about 10 m exists. Without one, a street-level view would only be the 150 m grid redrawn, which would mislead.

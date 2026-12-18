@@ -35,6 +35,9 @@
   #tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 12px; display: none; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
   #compass { position: absolute; right: 16px; top: 16px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.85); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
   #compass span { display: block; transform-origin: 50% 50%; }
+  #demoBanner { position: sticky; top: -14px; z-index: 5; margin: -14px -16px 10px; padding: 10px 16px; background: #dc3c3d; color: #fff; font-weight: 600; font-size: 13px; display: none; }
+  .toggle { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin-top: 4px; cursor: pointer; }
+  .toggle input { margin-top: 3px; }
   #scalelab { position: absolute; transform: translate(-50%, -130%); pointer-events: none; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 4px; display: none; }
   #status { position: absolute; left: 16px; top: 16px; background: rgba(255,255,255,.9); padding: 6px 10px; border-radius: 6px; font-size: 13px; }
   #stats { position: absolute; left: 16px; bottom: 14px; background: rgba(255,255,255,.9); padding: 6px 10px; border-radius: 6px; font-size: 12.5px; }
@@ -47,6 +50,7 @@
 <body>
 <div id="app">
   <aside id="panel">
+    <div id="demoBanner" role="alert"></div>
     <h1>Hyderabad flood model: 3D view</h1>
     <span class="badge">Prototype, not a warning system</span>
 
@@ -67,6 +71,9 @@
       <button data-v="frame" class="on">Water now</button>
       <button data-v="peak" title="Maximum at each cell over the whole storm, not one moment">Deepest during storm</button>
     </div>
+
+    <label class="row">Demo layer (stage 3D-2 preview)</label>
+    <label class="toggle"><input type="checkbox" id="demoDrains"> <span>Illustrative OSM nala lines: not GHMC data, display only, not in any score</span></label>
 
     <label class="row" for="slider">Time</label>
     <input type="range" id="slider" min="0" max="0" value="0">

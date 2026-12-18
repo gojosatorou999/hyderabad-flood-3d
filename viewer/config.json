@@ -16,5 +16,6 @@
   ],
   "flood_threshold_m": 0.15,
   "nala_color": "#5b7fa6",
-  "channel_water_color": "#3fb8a8"
+  "channel_water_color": "#3fb8a8",
+  "demo_drain_color": "#c2187a"
 }

@@ -50,7 +50,7 @@
  "test_threshold_m": 0.15,
  "source_repo": "vishnu601/hyderabad-flood-surrogate",
  "source_commit": "3df272ebdd6e6e55b3820c2e5eefa5db8ca38955",
- "created": "2026-12-18 20:48",
+ "created": "2026-12-19 01:15",
  "files": [
   "meta.json",
   "base.png",
@@ -76,5 +76,35 @@
   "design_T100_3h_ai.u8.gz",
   "real_20220723_sim.u8.gz",
   "real_20220723_ai.u8.gz"
- ]
+ ],
+ "sha256": {
+  "meta.json": "f048a1669457e28f8d8f6b29fe95209107fafb754cdc226061f9183f4ccb79ee",
+  "base.png": "140389bb9491273715d6dc35d140dfbe1d35f6a812eedca9c7a7dfc4773db03b",
+  "nala.u8.gz": "f00c2bb66ea0e2da5ed49892e2141920498b666ee4f4795cd2379772c007470b",
+  "places.json": "7a949d71f9cee59ce3e460f6924d9717d1a5f31c184ad499f29b9b322c62063c",
+  "real_20201014_sim.u8.gz": "af875641daba5547c0250a24bf9958421b72444d736c2469a395fb0a2557052a",
+  "real_20201014_ai.u8.gz": "c67c260eba62ee78676802774d9d714604a01a6048aa8575f813c29f0da525a3",
+  "real_20201018_sim.u8.gz": "40c59db9c3b773c69dc16fb802d0b7177ce2abc69159efd8e9a5c74eacf90977",
+  "real_20201018_ai.u8.gz": "f0f108f3f5d0d05c95b9201de4632725d9cb0befd489b284a47321c732de0303",
+  "real_20201014_lowdrain_sim.u8.gz": "1a6eab86c0df858b29370d0f784dfaac0be91fdbbad536800b9baec9497a427b",
+  "real_20201014_lowdrain_ai.u8.gz": "c87097ec443dfdbc5204253056cc869d1657365bf4a56fe94b4bc0dcff58a7cc",
+  "design_T25_3h_sim.u8.gz": "c111d443b4ec90312a1153ac7a7cf699d5c3196e14080ec18b3e2c715685e809",
+  "design_T25_3h_ai.u8.gz": "7f15852b940e03303fe93fa0936a280702e4fb39175812647c1b414c4a1259f7",
+  "design_T10_24h_sim.u8.gz": "cda7eddf96e0857754564c3207f024c9b42236b78cc105e9ed9a511343019733",
+  "design_T10_24h_ai.u8.gz": "c3dc191d015d81c29d58aa2246c9e4e69de07f5aa725848d440201b6c41d2592",
+  "cell_2_sim.u8.gz": "0ddd958a03d094c2644dd539272eb4342f89c376c4aa7bafdf36977d343bb790",
+  "cell_2_ai.u8.gz": "86e8c9c273704543308081afd6e28d2388a8621a203ed746a8d336d51d79ada1",
+  "cell_18_sim.u8.gz": "48feee37c500aab1461e2bd19d94e3a8c148fb1100f406c7f55e6fef5d9ae9d0",
+  "cell_18_ai.u8.gz": "d23dcf8a19b8413f8f3f2aac91415664e35032e23bec06e23f3a157c1ac611b3",
+  "real_20230721_sim.u8.gz": "a9bdf64384e65cf2fa5168e876cbb8a69e672297b2331882ae3b9428f00d2de7",
+  "real_20230721_ai.u8.gz": "7956d6fa4ede08ec666c3ebb9ad4358d955f8f31c2a6375035ba8a508fa5a9a4",
+  "design_T100_3h_sim.u8.gz": "7f5ddfac55e5f50e3c02e4ad0e36296bb8cc85241c79bac80525c8f4d7090703",
+  "design_T100_3h_ai.u8.gz": "2315be455ec4bc0938173db01d4a5debf4e9c209daf1b8ee2620d6dda73ecd18",
+  "real_20220723_sim.u8.gz": "c9924e8a6b2deb724462202f279948cb250a7fc3b07b6f94deef7fc077cfce3f",
+  "real_20220723_ai.u8.gz": "8b80162682813595c2298e81b4fe814b4faeb9feb4d7cb4869ad03d36db009a2",
+  "ground_dm.u16.gz": "633149eec2a39395b054e13c201cb16baa64e288951e158c35d4163ecc8b9569",
+  "bed_dm.u16.gz": "a6496076abcd0c287031abdf7852a8c2977a84a7900709f1c10aa8a237548000",
+  "domain.u8.gz": "d5e9c2c373dbd7a8e9db8d0a5080a781df74fecd3f9ad0d5a04caf32cca81959",
+  "lake.u8.gz": "5797ef444b057ec43a6e288fb2db0b25f179d7b6491782dfefe1e6914efee386"
+ }
 }

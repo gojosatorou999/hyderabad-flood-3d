@@ -22,6 +22,9 @@ let CFG, M3, META, PLACES, NX, NY, N, ZREF, UNIT;
 let GROUND, BED, DOMAIN, LAKE, NALA;
 let renderer, scene, camera, controls, terrain, water, depthAttr, scaleBar;
 const SCALE_KM = 5;
+// 3D-2 demo layer: display only. These names must never appear in showFrame or scoresBox (checked by the tests).
+const DEMO_LABEL = 'ILLUSTRATIVE nala layer from OpenStreetMap, not GHMC data. Depths and capacity are assumed. Not used in any score or prediction.';
+let demoDrains = null;
 const S = { storm: null, src: 'sim', mode: 'frame', t: 0, playing: false, exag: 3, frames: {}, peak: {}, lastTick: 0 };
 
 function toMetres(u8) {
@@ -173,6 +176,49 @@ function placeScaleBar() {
   scaleBar.position.set(c0 - (NX - 1) / 2, (zmax - ZREF) * S.exag / M3.cell_m + 0.6, r - (NY - 1) / 2);
 }
 
+async function loadDemoDrains() {
+  const d = await getJSON('data/demo_drains/osm_nalas.json');
+  if (d.meta.label !== DEMO_LABEL) throw new Error('demo drain layer label does not match the viewer label');
+  const inside = ([c, r]) => c >= 0 && r >= 0 && c <= NX - 1 && r <= NY - 1;
+  const pts = [];
+  for (const l of d.lines) {
+    for (let k = 0; k + 1 < l.pts.length; k++) if (inside(l.pts[k]) && inside(l.pts[k + 1])) pts.push(l.pts[k], l.pts[k + 1]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts.length * 3), 3));
+  // transparent so it is drawn after the (transparent) water, which would otherwise tint it out of sight
+  demoDrains = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: CFG.demo_drain_color, transparent: true, opacity: 1 }));
+  demoDrains.userData.pts = pts;
+  demoDrains.renderOrder = 2;
+  scene.add(demoDrains);
+  placeDemoDrains();
+}
+
+function placeDemoDrains() {
+  if (!demoDrains) return;
+  const attr = demoDrains.geometry.attributes.position, pts = demoDrains.userData.pts, k = S.exag / M3.cell_m;
+  for (let i = 0; i < pts.length; i++) {
+    const [c, r] = pts[i];
+    const c0 = Math.min(NX - 2, Math.floor(c)), r0 = Math.min(NY - 2, Math.floor(r)), fc = c - c0, fr = r - r0;
+    const g = (rr, cc) => GROUND[rr * NX + cc];
+    const z = (1 - fr) * ((1 - fc) * g(r0, c0) + fc * g(r0, c0 + 1)) + fr * ((1 - fc) * g(r0 + 1, c0) + fc * g(r0 + 1, c0 + 1));
+    attr.array[3 * i] = c - (NX - 1) / 2;
+    attr.array[3 * i + 1] = (z - ZREF) * k + 0.35;   // same surface as the terrain mesh, lifted slightly so it shows
+    attr.array[3 * i + 2] = r - (NY - 1) / 2;
+  }
+  attr.needsUpdate = true;
+  demoDrains.geometry.computeBoundingSphere();
+}
+
+async function setDemoDrains(on) {
+  const b = $('demoBanner');
+  b.textContent = DEMO_LABEL;
+  b.style.display = on ? 'block' : 'none';
+  $('demoLegend').style.display = on ? '' : 'none';
+  if (on && !demoDrains) await loadDemoDrains();
+  if (demoDrains) demoDrains.visible = on;
+}
+
 function placeScaleLabel() {
   const p = new THREE.Vector3(SCALE_KM * 500 / M3.cell_m, 1.5, 0).applyMatrix4(scaleBar.matrixWorld).project(camera);
   const el = $('scalelab');
@@ -193,6 +239,7 @@ function setExag(e) {
   terrain.geometry.computeBoundingSphere();
   water.material.uniforms.exag.value = e;
   placeScaleBar();
+  placeDemoDrains();
   if (S.storm) showFrame();
 }
 
@@ -382,7 +429,11 @@ function wireUI() {
   ex.value = CFG.exaggeration;
   ex.oninput = () => setExag(+ex.value);
   $('legend').innerHTML = CFG.bins.map((b) => `<span><i style="background:${b[1]}"></i>${b[2]}</span>`).join('') +
-    `<span><i style="background:${CFG.channel_water_color}"></i>inside a nala, below street level</span>`;
+    `<span><i style="background:${CFG.channel_water_color}"></i>inside a nala, below street level</span>` +
+    `<span id="demoLegend" style="display:none"><i style="background:${CFG.demo_drain_color};height:3px"></i>ILLUSTRATIVE nala layer from OpenStreetMap, not GHMC data (display only)</span>`;
+  const dd = $('demoDrains');
+  dd.checked = false;
+  dd.onchange = () => setDemoDrains(dd.checked).catch(fail);
   let pending = false;
   renderer.domElement.addEventListener('pointermove', (ev) => {
     if (pending) return;

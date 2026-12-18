@@ -1,0 +1,7 @@
+numpy>=2.0
+netCDF4>=1.7
+# audits and the demo layer
+pyproj>=3.6
+rasterio>=1.4
+# browser test (uses the installed Chrome)
+playwright>=1.50

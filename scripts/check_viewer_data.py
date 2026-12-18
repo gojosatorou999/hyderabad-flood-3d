@@ -3,9 +3,12 @@
   .venv/Scripts/python scripts/check_viewer_data.py [--src ../hyderabad-flood-surrogate]
 """
 import argparse
+import glob
 import gzip
+import hashlib
 import json
 import os
+import re
 import sys
 
 import netCDF4
@@ -24,6 +27,61 @@ def check(ok, msg):
 
 def load(name, dtype):
     return np.frombuffer(gzip.decompress(open(os.path.join(DATA, name), "rb").read()), dtype=dtype)
+
+
+def js_function(src_js, name):
+    m = re.search(rf"(?:async )?function {name}\(.*?\n\}}\n", src_js, re.S)
+    return m.group(0) if m else ""
+
+
+def demo_layer_checks(src, m3):
+    """3D-2 demo layer (OSM nalas) must stay display-only and always labelled."""
+    demo_path = os.path.join(DATA, "demo_drains", "osm_nalas.json")
+    if not os.path.exists(demo_path):
+        check(False, "demo layer: viewer/data/demo_drains/osm_nalas.json exists (run scripts/build_demo_drains.py)")
+        return
+    demo = json.load(open(demo_path))
+    app = open(os.path.join(ROOT, "viewer", "app.js"), encoding="utf-8").read()
+    html = open(os.path.join(ROOT, "viewer", "index.html"), encoding="utf-8").read()
+    js_label = re.search(r"const DEMO_LABEL = '([^']*)'", app).group(1)
+
+    # 1. depths and scores cannot change: data files are byte-identical to the export, and the layer code never touches them
+    bad = [f for f, h in m3["sha256"].items() if hashlib.sha256(open(os.path.join(DATA, f), "rb").read()).hexdigest() != h]
+    check(not bad, f"demo test 1a: all {len(m3['sha256'])} depth/score/layer files byte-identical to the export (changed: {bad or 'none'})")
+    layer_code = "".join(js_function(app, n) for n in ("loadDemoDrains", "placeDemoDrains", "setDemoDrains"))
+    touches = [w for w in ("showFrame", "depthAttr", "S.frames", "S.peak", "scoresBox", "'stats'", "'scores'") if w in layer_code]
+    check(len(layer_code) > 200 and not touches, f"demo test 1b: layer functions never touch depths, stats or scores (found: {touches or 'none'})")
+    leaks = [n for n in ("showFrame", "scoresBox", "frameDepth") if "demo" in js_function(app, n).lower()]
+    check(not leaks, f"demo test 1c: depth and score functions never read the demo layer (found in: {leaks or 'none'})")
+
+    # 2. banner: same text everywhere, shown exactly when the layer is on, no way to dismiss it
+    set_fn = js_function(app, "setDemoDrains")
+    check(js_label == demo["meta"]["label"] and "b.textContent = DEMO_LABEL" in set_fn
+          and "b.style.display = on ? 'block' : 'none'" in set_fn,
+          "demo test 2a: banner text equals the data file's label and is shown whenever the layer is on")
+    banner_html = re.search(r'<div id="demoBanner"[^>]*>(.*?)</div>', html, re.S)
+    check(bool(banner_html) and "button" not in banner_html.group(0).lower() and "dd.checked = false" in app,
+          "demo test 2b: the banner has no close control, and the layer starts off")
+
+    # 3. nothing that produces depths or scores reads the demo files
+    scoring = [os.path.join(ROOT, "scripts", "export_viewer_data.py")]
+    scoring += glob.glob(os.path.join(src, "scripts", "*.py")) + glob.glob(os.path.join(src, "sim", "*.c"))
+    users = [os.path.relpath(p, os.path.dirname(ROOT)) for p in scoring
+             if re.search(r"demo_drains|osm_nalas", open(p, encoding="utf-8", errors="ignore").read())]
+    app_refs = [m.start() for m in re.finditer(r"demo_drains/", app)]
+    in_loader = js_function(app, "loadDemoDrains")
+    check(not users and len(app_refs) == 1 and "demo_drains/" in in_loader,
+          f"demo test 3: no export/simulator/scoring code reads demo_drains ({len(scoring)} files checked; users: {users or 'none'}); "
+          "the viewer loads it in one place only")
+
+    # 4. credits and source: OpenStreetMap (ODbL); GHMC only ever as 'not GHMC'
+    texts = [json.dumps(demo["meta"]), js_label, html, re.search(r'id="demoLegend".*?</span>', app, re.S).group(0)]
+    ghmc_ok = all(t[max(0, m.start() - 4):m.start()] == "not " for t in texts for m in re.finditer("GHMC", t))
+    check("OpenStreetMap contributors (ODbL)" in html and "OpenStreetMap contributors (ODbL)" in demo["meta"]["source"]
+          and "GHMC" not in demo["meta"]["source"] and ghmc_ok,
+          "demo test 4: credits name OpenStreetMap contributors (ODbL); GHMC appears only as 'not GHMC'")
+    n_pts = sum(len(line["pts"]) for line in demo["lines"])
+    print(f"INFO demo layer: {len(demo['lines'])} OSM lines, {n_pts} points, kinds {demo['meta']['counts']}, fetched {demo['meta']['fetched']}")
 
 
 def main():
@@ -68,6 +126,8 @@ def main():
                 share = below.sum() / max(wet.sum(), 1)
                 print(f"INFO {s['id']} {kind}: {share:.1%} of wet cell-frames hold water inside a channel below street level "
                       f"(the viewer draws these at street level)")
+
+    demo_layer_checks(src, m3)
 
     if fails:
         sys.exit(f"{len(fails)} check(s) failed")
