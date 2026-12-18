@@ -153,6 +153,7 @@ function buildScene(tex) {
 function setExag(e) {
   S.exag = e;
   $('exagVal').textContent = `×${e}`;
+  if (S.storm) showFrame();
   const p = terrain.geometry.attributes.position;
   for (let i = 0; i < N; i++) p.array[3 * i + 1] = (GROUND[i] - ZREF) * e / M3.cell_m;
   p.needsUpdate = true;
@@ -204,10 +205,10 @@ function showFrame() {
   }
   depthAttr.needsUpdate = true;
   const a = M3.cell_m * M3.cell_m / 1e6;
-  const what = S.mode === 'peak' ? 'Deepest water at any time in this storm' : timeLabel(s, S.t);
-  $('stats').innerHTML = `<b>${S.src === 'sim' ? 'Simulation' : 'AI surrogate'}</b> · ${what}<br>` +
-    `Flooded area (≥ ${CFG.flood_threshold_m} m, model domain, lakes excluded, as in the scores): <b>${(wet * a).toFixed(1)} km²</b>` +
-    ` · of which above street level: <b>${(street * a).toFixed(1)} km²</b>`;
+  const what = S.mode === 'peak' ? 'Deepest water at each place over the whole storm (not one moment)' : timeLabel(s, S.t);
+  $('stats').innerHTML = `<b>${S.src === 'sim' ? 'Simulation' : 'AI surrogate v4'}</b> · ${what} · heights ×${S.exag}<br>` +
+    `Flooded (as scored, ≥ ${CFG.flood_threshold_m} m, lakes excluded): <b>${(wet * a).toFixed(1)} km²</b>` +
+    ` · above street level: <b>${(street * a).toFixed(1)} km²</b>`;
   $('time').textContent = S.mode === 'peak' ? 'whole storm' : timeLabel(s, S.t);
   $('slider').value = S.t;
   drawRain();
@@ -312,11 +313,14 @@ function hover(ev) {
   if (!DOMAIN[i]) lines.push('Outside the model domain');
   else if (LAKE[i]) lines.push('Lake: normal lake water is not counted');
   else {
-    const fmt = (v) => (v === null ? '–' : `${v.toFixed(2)} m`);
-    lines.push(`Water depth: simulation ${fmt(frameDepth('sim', i))}` + (S.frames.ai ? `, AI ${fmt(frameDepth('ai', i))}` : ''));
+    const fmt = (v) => (v === null ? '–' : `~${v.toFixed(2)} m`);
+    lines.push(`Water depth (true, not exaggerated): simulation ${fmt(frameDepth('sim', i))}` + (S.frames.ai ? `, AI ${fmt(frameDepth('ai', i))}` : ''));
+    lines.push('Model value for the whole 150 m cell');
     const sd = frameDepth(S.src, i);
-    if (sd !== null && sd > 0 && BED[i] + sd < GROUND[i]) lines.push(`Inside the channel: water surface ${(GROUND[i] - BED[i] - sd).toFixed(1)} m below street level`);
-    else if (BED[i] < GROUND[i] - 0.1) lines.push('Channel cell: depth measured from the channel bed');
+    if (BED[i] < GROUND[i] - 0.1) {
+      lines.push(`Channel cell: bed ${(GROUND[i] - BED[i]).toFixed(1)} m below street (burned in, assumed); depth is from the bed`);
+      if (sd !== null && sd > 0 && BED[i] + sd < GROUND[i]) lines.push(`Water surface ${(GROUND[i] - BED[i] - sd).toFixed(1)} m below street level`);
+    }
   }
   const vr = $('view').getBoundingClientRect();
   tip.innerHTML = lines.join('<br>');

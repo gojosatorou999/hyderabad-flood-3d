@@ -55,13 +55,15 @@
     <label class="row">Source</label>
     <div class="seg" id="src">
       <button data-v="sim" class="on">Simulation</button>
-      <button data-v="ai">AI surrogate</button>
+      <button data-v="ai">AI surrogate v4</button>
     </div>
+    <div class="note">Simulation = our physics simulator, itself not yet validated against real floods. AI surrogate v4 = the AI trained to copy it.</div>
+    <div class="box fail" style="margin-top:6px"><b class="fail">3D gate G0 not met:</b> wet-cell error 0.14 m vs the 0.08 m target, and the Oct 2020 real-flood test fails. This view is for explaining the model, not for decisions.</div>
 
     <label class="row">Show</label>
     <div class="seg" id="mode">
       <button data-v="frame" class="on">Water now</button>
-      <button data-v="peak">Deepest during storm</button>
+      <button data-v="peak" title="Maximum at each cell over the whole storm, not one moment">Deepest during storm</button>
     </div>
 
     <label class="row" for="slider">Time</label>
@@ -80,7 +82,7 @@
 
     <label class="row">Water depth</label>
     <div class="legend" id="legend"></div>
-    <div class="note">Flooded = 0.15 m or more. Each grid cell is 150 m, so this shows areas, not single streets. Lakes are masked: normal lake water is not counted. Water still inside a nala, below street level, is drawn at street level in teal so it stays visible; it is not street flooding. No buildings are drawn: we have no building footprints yet.</div>
+    <div class="note">Water is drawn from 0.05 m, but flooded = 0.15 m or more, so the map looks wetter than the flooded-area numbers. The AI's typical depth error in wet cells is about ±0.14 m, so the shallow bands are indicative only. Each grid cell is 150 m: this shows areas, not single streets, and features smaller than 150 m (underpasses, small drains) are not resolved. Lakes are masked: normal lake water is not counted. Water still inside a nala, below street level, is drawn at street level in teal so it stays visible; it is not street flooding. Channel depths come from nalas burned into the elevation (OpenStreetMap waterways, downloaded 17 Dec 2026), a modelling assumption, not a survey. No buildings are drawn: we have no building footprints, and built-up fraction is not shown as structures.</div>
 
     <div class="box" id="scores"></div>
     <div class="box fail">

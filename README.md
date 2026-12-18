@@ -10,7 +10,7 @@ It changes no physics and no model. It is a **prototype, not a warning system**.
 
 ## Run it
 
-The page works offline. It has to be served over http, because browsers block local file loading.
+The page works offline (no internet needed). It must be served by a local web server: opening `index.html` directly (`file://`) does not work. Chrome blocks the module scripts and the `fetch` calls that load `viewer/data/`. Python's built-in server is enough. Test it on the pitch laptop beforehand.
 
 ```bash
 python3 -m http.server 8766 -d viewer     # Mac / Linux

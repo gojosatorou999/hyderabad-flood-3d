@@ -24,4 +24,19 @@ The plan and its gates are in `docs/HYDERABAD_3D_FLOOD_MODEL_GUIDE.md`. The 2D m
 - No drain fullness (needs 3D-2).
 - 150 m cells: areas, not streets.
 
-**Review.** A reviewer agent (Flood 3D Reviewer, @flood3d) was set up in agentes.chat. Its first request failed with `no_ai`: no AI model is set for it in the workspace yet. Review is pending until that is set.
+**Review round 1** (Flood 3D Reviewer, @flood3d in agentes.chat; it reviewed the written description, not the code). Verdict: APPROVE WITH CHANGES.
+- Applied:
+  - "G0 not met" box next to the source switch;
+  - Simulation labelled "not yet validated against real floods" and AI labelled "AI surrogate v4";
+  - ±0.14 m note and "shallow bands indicative";
+  - the 0.05 m drawn vs 0.15 m flooded cut-off explained;
+  - the < 150 m features (underpasses, small drains) note;
+  - nala source and date (OSM, 17 Dec 2026, burned in, assumed);
+  - both area figures side by side ("as scored" and "above street level");
+  - `heights ×N` in the stats line;
+  - hover says "true, not exaggerated", "~" and "model value for the whole 150 m cell", plus the channel bed depth;
+  - the peak view says "maximum over the whole storm, not one moment";
+  - no-buildings caption.
+- New checks (PASS): cell (0,0) corner at x = 201450, y = 1954800 with the same transform as the 2D demo; Hussain Sagar (17.4239 N, 78.4738 E, assumed reference point) falls on lake cells.
+- Not applied: running from `file://`. Chrome blocks ES modules and `fetch` from local files, so a local server is required; the README says so and says to test on the pitch laptop.
+- Lake drawing: lake vertices have depth 0. Only the interpolated edge of a wet neighbour can reach up to half a cell into a lake, which is the same edge blur as anywhere else.

@@ -46,6 +46,13 @@ def main():
     lon = np.ma.filled(ds["lon"][:], np.nan)
     check(lat[0].mean() > lat[-1].mean() and lon[:, 0].mean() < lon[:, -1].mean(),
           "orientation: row 0 is north, column 0 is west (viewer maps row to +z = south, column to +x = east)")
+    tr = m3["transform"]
+    check(tr == meta["transform"] and tr[0] == 150 and tr[4] == -150 and (tr[2], tr[5]) == (201450.0, 1954800.0),
+          f"cell (0,0) corner at x={tr[2]}, y={tr[5]} (EPSG:32644), 150 m cells, same transform as the 2D demo")
+    # Hussain Sagar centre, approx. 17.4239 N, 78.4738 E (assumed reference point)
+    r, c = np.unravel_index(np.argmin((lat - 17.4239) ** 2 + (lon - 78.4738) ** 2), lat.shape)
+    lake2d = np.ma.filled(ds["lake_mask"][:], 0) == 1
+    check(bool(lake2d[r - 1:r + 2, c - 1:c + 2].any()), f"landmark: Hussain Sagar (17.4239 N, 78.4738 E) falls on lake cells near row {r}, col {c}")
 
     lake = load("lake.u8.gz", "u1").astype(bool)
     for s in meta["storms"]:
