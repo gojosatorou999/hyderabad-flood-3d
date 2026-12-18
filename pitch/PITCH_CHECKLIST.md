@@ -26,13 +26,14 @@ Do this **tonight, on the laptop you will present from**, in the browser you wil
 Tested by: ____________  Time: ________  Browser: ____________
 
 ## 3. Backup if the live page fails
-- [ ] `pitch/backup_oct2020_3d.mp4` (20.8 s) plays offline in QuickTime or VLC. It shows 13–14 Oct 2020 in simulation from +24 h to +50 h, then the AI surrogate, then the deepest water.
+- [ ] `pitch/backup_oct2020_3d.mp4` (26.8 s) plays offline **in the player on the pitch laptop** (QuickTime or VLC). It shows 13–14 Oct 2020 in simulation from +24 h to +50 h, then the AI surrogate, then the deepest water. It ends with a 6 s closing card: prototype, G0 not met, the Oct 2020 FAIL, and the limits. The card is also `pitch/closing_card.png`.
 - [ ] Stills: `pitch/still_oct2020_sim.png` and `pitch/still_oct2020_ai_peak.png` are in the slides or on the desktop.
 - [ ] Recorded on 18 Dec 2026 on a Windows PC (Chrome, 1440 × 900), with the code in commit `a9a89d5`. Re-record on the Mac if the page changes.
 
 ## 4. Say aloud during the demo
 - Scores are against **our simulator**, not real floods. The Oct 2020 real-flood test fails.
 - Each cell is 150 m. Features smaller than that, such as underpasses and small drains, are not resolved.
+- The 5 km scale bar is true where it sits, at the front edge. Perspective makes the far side of the city look smaller.
 - Teal = water inside a nala, below street level. The nala depths are burned into the elevation as a modelling assumption, not surveyed. The 20–36 % in-channel share comes from that assumption, not from real drain data.
 - No buildings are drawn, because we have no footprints.
 - Next step: real drain data (GHMC) and finer elevation (LiDAR), before any street-level or drain model.
