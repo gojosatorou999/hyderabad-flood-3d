@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyderabad flood model: 3D view (prototype)</title>
+<style>
+  :root { --page: #f4f4f2; --surface: #ffffff; --ink: #191919; --ink2: #5f5f5f; --line: #dddddd;
+          --sim: #257de0; --ai: #f47230; --rain: #6aabf1; --warn: #fbb315; --crit: #dc3c3d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--page); }
+  #app { display: grid; grid-template-columns: 340px 1fr; height: 100vh; }
+  #panel { overflow-y: auto; padding: 14px 16px; background: var(--surface); border-right: 1px solid var(--line); }
+  h1 { font-size: 17px; margin: 0 0 4px; }
+  .badge { display: inline-block; background: var(--warn); color: #191919; font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 4px; margin-bottom: 10px; }
+  label.row { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 13px; }
+  select, input[type=range] { width: 100%; }
+  .seg { display: flex; gap: 0; margin-top: 4px; }
+  .seg button { flex: 1; padding: 6px; border: 1px solid var(--line); background: var(--page); cursor: pointer; font: inherit; }
+  .seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .seg button:disabled { opacity: .4; cursor: not-allowed; }
+  .controls { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .controls button { padding: 6px 12px; font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--page); border-radius: 4px; }
+  #time { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--ink2); }
+  #rain { width: 100%; height: 70px; display: block; margin-top: 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 12px; color: var(--ink2); }
+  .legend i { display: inline-block; width: 22px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-top: 10px; font-size: 12.5px; background: var(--page); }
+  .box.fail { border-color: var(--crit); }
+  .box b.fail { color: var(--crit); }
+  .note { font-size: 12px; color: var(--ink2); }
+  #view { position: relative; overflow: hidden; }
+  #view canvas { display: block; }
+  #tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 12px; display: none; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  #compass { position: absolute; right: 16px; top: 16px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.85); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+  #compass span { display: block; transform-origin: 50% 50%; }
+  #status { position: absolute; left: 16px; top: 16px; background: rgba(255,255,255,.9); padding: 6px 10px; border-radius: 6px; font-size: 13px; }
+  #stats { position: absolute; left: 16px; bottom: 14px; background: rgba(255,255,255,.9); padding: 6px 10px; border-radius: 6px; font-size: 12.5px; }
+  @media (max-width: 800px) { #app { grid-template-columns: 1fr; grid-template-rows: auto 60vh; } }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./vendor/three/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <h1>Hyderabad flood model: 3D view</h1>
+    <span class="badge">Prototype, not a warning system</span>
+
+    <label class="row" for="storm">Storm</label>
+    <select id="storm"></select>
+    <div id="stormInfo" class="note"></div>
+
+    <label class="row">Source</label>
+    <div class="seg" id="src">
+      <button data-v="sim" class="on">Simulation</button>
+      <button data-v="ai">AI surrogate</button>
+    </div>
+
+    <label class="row">Show</label>
+    <div class="seg" id="mode">
+      <button data-v="frame" class="on">Water now</button>
+      <button data-v="peak">Deepest during storm</button>
+    </div>
+
+    <label class="row" for="slider">Time</label>
+    <input type="range" id="slider" min="0" max="0" value="0">
+    <div class="controls">
+      <button id="play">Play</button>
+      <select id="fps" title="Frames per second"></select>
+      <span id="time"></span>
+    </div>
+    <canvas id="rain" title="Rain, study-area mean, mm per 15 min"></canvas>
+    <div class="note">Rain: study-area mean, mm per 15 minutes.</div>
+
+    <label class="row" for="exag">Height exaggeration: <span id="exagVal"></span></label>
+    <input type="range" id="exag" step="0.5">
+    <div class="note">Ground and water are stretched by the same factor so the hills are visible, which makes the water look deeper too. Read depth from the colours or by hovering, not from the height.</div>
+
+    <label class="row">Water depth</label>
+    <div class="legend" id="legend"></div>
+    <div class="note">Flooded = 0.15 m or more. Each grid cell is 150 m, so this shows areas, not single streets. Lakes are masked: normal lake water is not counted. Water still inside a nala, below street level, is drawn at street level in teal so it stays visible; it is not street flooding. No buildings are drawn: we have no building footprints yet.</div>
+
+    <div class="box" id="scores"></div>
+    <div class="box fail">
+      <b class="fail">Real-flood check (Oct 2020): FAIL.</b> The simulator and the AI flood 10 of 15 places reported flooded,
+      which is no better than random built-up points. The scores above are against <b>our simulator</b>, not real floods.
+    </div>
+
+    <p class="note" style="margin-top:12px">Data credits: Copernicus DEM GLO-30 (© DLR e.V. / Airbus, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021; EC JRC Global Surface Water / Google; SoilGrids (ISRIC); © OpenStreetMap contributors (ODbL); Open-Meteo historical weather API; Telangana Development Planning Society rain gauges via data.telangana.gov.in. 3D drawing: three.js (MIT). Check each licence before any commercial use.</p>
+    <p class="note">Model and simulator: vishnu601/hyderabad-flood-surrogate (team: Vishnu, Varun, Rishanth, MGIT). Drag to rotate, right-drag to pan, scroll to zoom.</p>
+  </aside>
+  <main id="view">
+    <div id="status">Loading…</div>
+    <div id="compass" title="North"><span id="needle">N ↑</span></div>
+    <div id="stats"></div>
+    <div id="tip"></div>
+  </main>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

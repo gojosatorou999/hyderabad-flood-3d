@@ -1,0 +1,27 @@
+# Progress (3D)
+
+The plan and its gates are in `docs/HYDERABAD_3D_FLOOD_MODEL_GUIDE.md`. The 2D model lives in vishnu601/hyderabad-flood-surrogate (commit 3df272e used here).
+
+## Stage 3D-1: 3D visualisation (18 Dec 2026)
+**Scope decision.** Gate G0 is only partly met: CSI 0.89 vs the simulator passes, but wet-cell RMSE 0.14 m is above 0.08 m and the Oct 2020 real-places test fails. 3D-2/3/4 also need data nobody has yet (GHMC drain network, LiDAR/drone, buildings). So only the viewer was built. It adds no physics.
+
+**Built.**
+- `scripts/export_viewer_data.py` exports from the 2D repo: ground (`dem_m`) and simulator bed (`bed_m`) as uint16 dm, domain and lake masks, the 2D demo storm frames and base map, the test score summary, and the 2D commit.
+- `viewer/` holds the static three.js page (r187 vendored, offline). It has a storm picker, Simulation/AI switch, water now vs deepest during the storm, play and time slider, rain bars, height exaggeration ×1–10, hover depth (simulator and AI) with the nearest named place, a compass, and the flooded area.
+
+**Findings while building.**
+1. The simulator measures depth from `bed_m`, which is up to 24 m below `dem_m` in burned nala cells. Water surface = bed + depth.
+2. **20–36 % of wet cell-frames per storm are water inside a channel, below street level** (`check_viewer_data.py` INFO lines). Drawn in the normal depth colours, they would look like street flooding along every nala. They are now drawn at street level in teal, with their own legend entry. The stats line gives both totals: the flooded area as scored (all non-lake cells ≥ 0.15 m) and the part above street level. Example: 13–14 Oct 2020, simulation, 37 h in: 265.5 km² in total, 210.3 km² above street level.
+3. Water drawn at max(bed + depth, ground) can never be below the terrain. Ground and water share one exaggeration factor, and the page says to read depth from the colours.
+
+**Checks.**
+- `check_viewer_data.py`: ALL CHECKS PASS (height round trip ≤ 0.05 m, bed ≤ ground, orientation, 10 storms × sim/AI frame counts, lakes dry).
+- Browser test (Playwright, Chrome, 1440 × 900, Intel UHD graphics): no console errors. Hover, AI switch, peak view, storm switch, play and exaggeration all work. One frame (depth update + draw) takes **11.2 ms**. Playback looked slow only because the test window was throttled to 1 animation frame per second; that was measured separately.
+
+**Not done / known limits.**
+- No buildings (no footprints).
+- No velocity arrows (the 2D runs save speed only, not u/v; guide Part E item 3).
+- No drain fullness (needs 3D-2).
+- 150 m cells: areas, not streets.
+
+**Review.** A reviewer agent (Flood 3D Reviewer, @flood3d) was set up in agentes.chat. Its first request failed with `no_ai`: no AI model is set for it in the workspace yet. Review is pending until that is set.

@@ -1,0 +1,80 @@
+{
+ "ny": 352,
+ "nx": 368,
+ "cell_m": 150.0,
+ "crs": "EPSG:32644",
+ "vertical_datum": "EGM2008",
+ "transform": [
+  150.0,
+  0.0,
+  201450.0,
+  0.0,
+  -150.0,
+  1954800.0
+ ],
+ "zbase_m": 415.0,
+ "height_scale_m": 0.1,
+ "depth_unit_m": 0.02,
+ "ground_min_m": 418.43,
+ "ground_max_m": 643.18,
+ "test_summary": {
+  "always_dry": {
+   "csi": 0.0,
+   "pod": 0.0,
+   "far": 0.0,
+   "rmse": 0.1659,
+   "wet_rmse": 1.0038,
+   "peak_area_err_pct": -100.0,
+   "maxdepth_csi": 0.0
+  },
+  "nearest_storm": {
+   "csi": 0.5006,
+   "pod": 0.5631,
+   "far": 0.3146,
+   "rmse": 0.0944,
+   "wet_rmse": 0.5848,
+   "peak_area_err_pct": -18.2632,
+   "maxdepth_csi": 0.5027
+  },
+  "surrogate": {
+   "csi": 0.8903,
+   "pod": 0.932,
+   "far": 0.0488,
+   "rmse": 0.0222,
+   "wet_rmse": 0.1429,
+   "peak_area_err_pct": -1.5841,
+   "maxdepth_csi": 0.8769
+  }
+ },
+ "n_test_storms": 8,
+ "test_threshold_m": 0.15,
+ "source_repo": "vishnu601/hyderabad-flood-surrogate",
+ "source_commit": "3df272ebdd6e6e55b3820c2e5eefa5db8ca38955",
+ "created": "2026-12-18 20:48",
+ "files": [
+  "meta.json",
+  "base.png",
+  "nala.u8.gz",
+  "places.json",
+  "real_20201014_sim.u8.gz",
+  "real_20201014_ai.u8.gz",
+  "real_20201018_sim.u8.gz",
+  "real_20201018_ai.u8.gz",
+  "real_20201014_lowdrain_sim.u8.gz",
+  "real_20201014_lowdrain_ai.u8.gz",
+  "design_T25_3h_sim.u8.gz",
+  "design_T25_3h_ai.u8.gz",
+  "design_T10_24h_sim.u8.gz",
+  "design_T10_24h_ai.u8.gz",
+  "cell_2_sim.u8.gz",
+  "cell_2_ai.u8.gz",
+  "cell_18_sim.u8.gz",
+  "cell_18_ai.u8.gz",
+  "real_20230721_sim.u8.gz",
+  "real_20230721_ai.u8.gz",
+  "design_T100_3h_sim.u8.gz",
+  "design_T100_3h_ai.u8.gz",
+  "real_20220723_sim.u8.gz",
+  "real_20220723_ai.u8.gz"
+ ]
+}

@@ -1,0 +1,20 @@
+{
+  "exaggeration": 3,
+  "exaggeration_range": [1, 10],
+  "min_depth_m": 0.05,
+  "water_opacity": 0.78,
+  "fps_options": [4, 8, 16],
+  "fps": 8,
+  "frame_minutes": 15,
+  "bins": [
+    [0.05, "#b6d5f8", "5–15 cm"],
+    [0.15, "#84b9f3", "15–30 cm"],
+    [0.30, "#519ced", "30–60 cm"],
+    [0.60, "#2370cd", "0.6–1 m"],
+    [1.00, "#1757ac", "1–2 m"],
+    [2.00, "#0e3d7e", "> 2 m"]
+  ],
+  "flood_threshold_m": 0.15,
+  "nala_color": "#5b7fa6",
+  "channel_water_color": "#3fb8a8"
+}

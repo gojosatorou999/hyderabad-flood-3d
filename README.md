@@ -1,0 +1,74 @@
+# Hyderabad flood model: 3D view (prototype)
+
+A 3D viewer for the Hyderabad flood model in
+[vishnu601/hyderabad-flood-surrogate](https://github.com/vishnu601/hyderabad-flood-surrogate).
+It shows the city's terrain, and on top of it the water from the physics simulator or the AI surrogate,
+every 15 minutes, on the same 150 m grid.
+
+This is **stage 3D-1 (3D visualisation)** of the plan in `docs/HYDERABAD_3D_FLOOD_MODEL_GUIDE.md`.
+It changes no physics and no model. It is a **prototype, not a warning system**.
+
+## Run it
+
+The page works offline. It has to be served over http, because browsers block local file loading.
+
+```bash
+python3 -m http.server 8766 -d viewer     # Mac / Linux
+python -m http.server 8766 -d viewer      # Windows
+```
+
+Open http://localhost:8766.
+- Drag to rotate, right-drag to pan, scroll to zoom.
+- Hover for the depth at a point, from both the simulator and the AI.
+
+## What it shows
+
+| Element | Source | Notes |
+|---|---|---|
+| Terrain | `dem_m` from `static_layers_150m.nc` (Copernicus GLO-30, bridges removed, 20th percentile in built-up cells) | 368 × 352 cells of 150 m, EPSG:32644, EGM2008. Height exaggeration ×1–10 (default ×3). |
+| Ground colour | the 2D demo's `base.png` (hillshade, lakes, outside-domain dimming) + OSM nalas | – |
+| Water | the 2D demo's storm frames (uint8, 2 cm steps, lakes set to 0) | Water surface = simulator bed (`bed_m`) + depth. The same six depth bands and colours as the 2D demo. |
+| Teal water | water still inside a nala or channel, below street level | Drawn at street level so it stays visible. 20–36 % of wet cell-frames per storm (see the checks). |
+| Scores | `runs/model/test_summary.csv` and the per-storm scores in `meta.json` | **Against our simulator, not real floods.** The Oct 2020 real-places test (FAIL) is stated on the page. |
+
+There are no buildings, because the 2D repo has no building footprints yet; the viewer does not invent them from built-up fraction.
+
+## Rebuild the data
+
+Needs a clone of the 2D repo next to this one (or pass `--src`):
+
+```bash
+python -m venv .venv && .venv/bin/pip install numpy netCDF4        # Windows: .venv\Scripts\...
+.venv/bin/python scripts/export_viewer_data.py --src ../hyderabad-flood-surrogate
+.venv/bin/python scripts/check_viewer_data.py  --src ../hyderabad-flood-surrogate
+```
+
+The export copies the 2D demo files, writes the ground and bed heights (uint16 decimetres) and records the 2D repo's commit in `viewer/data/meta3d.json`.
+The checks cover:
+- height round-trip error ≤ 0.05 m;
+- the bed is never above the ground;
+- the grid orientation (row 0 north, column 0 west);
+- frame counts match `meta.json`;
+- lakes carry no flood depth;
+- how much of each storm's water sits inside a channel below street level.
+
+Change colours, depth bands, the default exaggeration and the playback speed in `viewer/config.json`.
+
+## Status against the 3D guide's gates
+
+| Gate | Status |
+|---|---|
+| G0 (start 3D) | **Partly met.** AI vs simulator on 8 test storms: CSI 0.89 and peak-area error −1.6 % pass. Wet-cell RMSE is 0.14 m, above the 0.08 m target. The Oct 2020 real-places test fails. Only 3D-1 (visualisation, no physics) is built. |
+| G1 (after 3D-1) | Water ≥ ground everywhere by construction, checked. Hover, AI switch, peak view and storm switching tested in a browser. One frame takes 11 ms on an Intel UHD laptop GPU. |
+| 3D-2 drains | Waits for a GHMC drain network (manholes, pipes, inverts). |
+| 3D-3 street level | Waits for LiDAR or drone elevation and building footprints. |
+| 3D-4 CFD | Waits for 3D-3 and a surveyed hotspot. |
+
+## Credits
+
+Copernicus DEM GLO-30 (© DLR e.V. / Airbus, provided under COPERNICUS by the European Union and ESA); ESA WorldCover 2021;
+EC JRC Global Surface Water / Google; SoilGrids (ISRIC); © OpenStreetMap contributors (ODbL); Open-Meteo;
+Telangana Development Planning Society rain gauges via data.telangana.gov.in.
+3D drawing: three.js r187 (MIT, `viewer/vendor/three/LICENSE`). Check each licence before any commercial use.
+
+Model, simulator and data preparation: Vishnu, Varun and Rishanth (MGIT, Hyderabad).
