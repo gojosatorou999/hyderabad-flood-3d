@@ -1,4 +1,4 @@
-# OpenStreetMap counts inside the 3D viewer's model domain
+# OpenStreetMap counts around the 3D viewer's model domain
 
 Queried 2026-12-19 01:14 (local time) from https://overpass-api.de/api/interpreter.
 

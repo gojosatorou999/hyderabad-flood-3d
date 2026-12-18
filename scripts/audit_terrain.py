@@ -63,7 +63,9 @@ def main():
         "plain mean everywhere vs dem_m (shows the effect of the p20 rule)": stats((plain_mean - dem_m)[ok]),
     }
     clean = res["not built-up cells (mean)"]
-    verdict = ("CLEAN: away from bridges, dem_m equals the 5 x 5 aggregate of the public tile"
+    verdict = ("CLEAN, meaning REPRODUCIBLE: away from bridges, dem_m equals the 5 x 5 aggregate of the public tile, so 3D-3 "
+               "would start from the same ground as 3D-1. This is not a terrain accuracy check: GLO-30 is a surface model "
+               "(trees and buildings included) and the p20 rule is a workaround for that"
                if clean["p95_abs"] < 0.05 else "NOT CLEAN: differences beyond bridge cells; investigate before 3D-3")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:

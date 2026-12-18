@@ -67,10 +67,11 @@ Change colours, depth bands, the default exaggeration and the playback speed in 
 
 ## 3D-2 preview: illustrative OSM nala layer (demo only)
 
-- **What it is:** a checkbox, **off by default**, that draws 503 OpenStreetMap waterway centrelines (drain, canal, stream, river) in magenta on the terrain.
+- **What it is:** a checkbox, **off by default**, that draws 503 mapped OpenStreetMap waterway segments (drain, canal, stream, river) in magenta on the terrain. These are pieces as mapped, not a complete network. Some are culvert pieces drawn as surface lines.
+- **Not independent evidence:** the simulator's burned-in channels come from the same OSM source, so the lines lining up with the teal channel water is not a check.
 - **Where it lives:** `viewer/data/demo_drains/osm_nalas.json`, built by `scripts/build_demo_drains.py`.
 - **What it holds:** centreline geometry and the OSM waterway kind only. No widths, depths, capacities or pipes, and **not GHMC data**.
-- **Label:** while the layer is on, a red banner that cannot be closed stays at the top of the panel: "ILLUSTRATIVE nala layer from OpenStreetMap, not GHMC data. Depths and capacity are assumed. Not used in any score or prediction." The legend gains its own entry with the same wording.
+- **Label:** while the layer is on, a red banner that cannot be closed stays at the top of the panel: "ILLUSTRATIVE: mapped OpenStreetMap waterway lines only, not GHMC data. No depth, width or capacity is modelled. Not used in any score or prediction." The legend gains its own entry, which also says it is the same OSM source as the model's channels, so it is not a check.
 - **No effect on results:** turning it on changes no depth frame, stats line or score.
 - **Tests:**
   - `scripts/check_viewer_data.py` checks that every data file is byte-identical to the export, that the layer code never touches depths or scores, that no export, simulator or scoring code reads `demo_drains`, and the banner and credit wording.
@@ -78,18 +79,18 @@ Change colours, depth bands, the default exaggeration and the playback speed in 
 
 ## Data audits (`data_audit/`)
 
-- `osm_counts.md` (`scripts/audit_osm_counts.py`) shows what OSM holds in the domain:
+- `osm_counts.md` (`scripts/audit_osm_counts.py`) shows what OSM holds around the domain (the lat/lon box is slightly larger than the grid):
   - 503 waterway pieces, 129 waterway culverts;
   - no storm drains or inlets;
   - about 800,000 buildings, but only 0.26 % with a height or level count.
-- `terrain_check.md` (`scripts/audit_terrain.py`): away from bridges, the viewer ground equals the 5 × 5 aggregate of the public Copernicus GLO-30 tile (95th-percentile difference 0.000 m). Bridge cells differ by up to 12 m because the 2D build removed bridges.
+- `terrain_check.md` (`scripts/audit_terrain.py`): away from bridges, the viewer ground equals the 5 × 5 aggregate of the public Copernicus GLO-30 tile (95th-percentile difference 0.000 m). Bridge cells differ by up to 12 m because the 2D build removed bridges. This shows the pipeline is **reproducible**, not that the terrain is accurate: GLO-30 is a surface model.
 
 Extra packages for the audits and the browser test: `pyproj rasterio playwright` (the browser test uses the installed Chrome).
 
 ## Pitch
 
 - `pitch/PITCH_CHECKLIST.md` has the wifi-off test to do on the pitch laptop and what to say aloud.
-- `pitch/backup_oct2020_3d.mp4` is a 20.8 s screen recording, the backup if the live page fails.
+- `pitch/backup_oct2020_3d.mp4` is a 26.8 s screen recording ending in a closing card, the backup if the live page fails.
 - `pitch/still_*.png` are two stills.
 - `pitch/next_steps_slide.png` / `.md` is the text-only "next steps" slide (real GHMC drains, better terrain, observed flood points). It claims nothing built.
 

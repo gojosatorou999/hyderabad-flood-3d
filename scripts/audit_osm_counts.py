@@ -75,7 +75,7 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     nala = sum(r[1]["ways"] for r in rows[:4])
     with open(OUT, "w", encoding="utf-8") as f:
-        f.write("# OpenStreetMap counts inside the 3D viewer's model domain\n\n")
+        f.write("# OpenStreetMap counts around the 3D viewer's model domain\n\n")
         f.write(f"Queried {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')} (local time) from {', '.join(sorted(used))}.\n\n")
         f.write(f"- Domain (EPSG:32644): x {utm[0]:.0f}-{utm[2]:.0f} m, y {utm[1]:.0f}-{utm[3]:.0f} m (368 x 352 cells of 150 m).\n")
         f.write(f"- Converted to lat/lon with pyproj along all four edges and enclosed: south {bb[0]:.5f}, west {bb[1]:.5f}, "

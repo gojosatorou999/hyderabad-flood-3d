@@ -23,7 +23,7 @@ let GROUND, BED, DOMAIN, LAKE, NALA;
 let renderer, scene, camera, controls, terrain, water, depthAttr, scaleBar;
 const SCALE_KM = 5;
 // 3D-2 demo layer: display only. These names must never appear in showFrame or scoresBox (checked by the tests).
-const DEMO_LABEL = 'ILLUSTRATIVE nala layer from OpenStreetMap, not GHMC data. Depths and capacity are assumed. Not used in any score or prediction.';
+const DEMO_LABEL = 'ILLUSTRATIVE: mapped OpenStreetMap waterway lines only, not GHMC data. No depth, width or capacity is modelled. Not used in any score or prediction.';
 let demoDrains = null;
 const S = { storm: null, src: 'sim', mode: 'frame', t: 0, playing: false, exag: 3, frames: {}, peak: {}, lastTick: 0 };
 
@@ -430,7 +430,7 @@ function wireUI() {
   ex.oninput = () => setExag(+ex.value);
   $('legend').innerHTML = CFG.bins.map((b) => `<span><i style="background:${b[1]}"></i>${b[2]}</span>`).join('') +
     `<span><i style="background:${CFG.channel_water_color}"></i>inside a nala, below street level</span>` +
-    `<span id="demoLegend" style="display:none"><i style="background:${CFG.demo_drain_color};height:3px"></i>ILLUSTRATIVE nala layer from OpenStreetMap, not GHMC data (display only)</span>`;
+    `<span id="demoLegend" style="display:none"><i style="background:${CFG.demo_drain_color};height:3px"></i>ILLUSTRATIVE mapped OpenStreetMap waterway lines, not GHMC data (display only). Same OSM source as the model's burned-in channels, so this is not a check.</span>`;
   const dd = $('demoDrains');
   dd.checked = false;
   dd.onchange = () => setDemoDrains(dd.checked).catch(fail);

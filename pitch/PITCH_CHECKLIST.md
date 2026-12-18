@@ -36,4 +36,5 @@ Tested by: ____________  Time: ________  Browser: ____________
 - The 5 km scale bar is true where it sits, at the front edge. Perspective makes the far side of the city look smaller.
 - Teal = water inside a nala, below street level. The nala depths are burned into the elevation as a modelling assumption, not surveyed. The 20–36 % in-channel share comes from that assumption, not from real drain data.
 - No buildings are drawn, because we have no footprints.
+- If you turn on the magenta demo layer (off by default): it is "503 mapped OpenStreetMap waterway segments around the domain", not "503 nalas" and not GHMC data. It comes from the same OSM source as the model's burned-in channels, so the lines matching the teal water is **not** a check.
 - Next step: real drain data (GHMC) and finer elevation (LiDAR), before any street-level or drain model.

@@ -20,7 +20,7 @@ OUT_DIR = os.path.join(ROOT, "viewer", "data", "demo_drains")
 OUT = os.path.join(OUT_DIR, "osm_nalas.json")
 SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 UA = "hyderabad-flood-3d-audit/0.1"
-LABEL = ("ILLUSTRATIVE nala layer from OpenStreetMap, not GHMC data. Depths and capacity are assumed. "
+LABEL = ("ILLUSTRATIVE: mapped OpenStreetMap waterway lines only, not GHMC data. No depth, width or capacity is modelled. "
          "Not used in any score or prediction.")
 
 

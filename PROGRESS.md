@@ -82,6 +82,15 @@ The plan and its gates are in `docs/HYDERABAD_3D_FLOOD_MODEL_GUIDE.md`. The 2D m
 
 Not started, per the reviewer: 3D-3 street view, a buildings layer, 3D-4 CFD, anything needing the real pipe network.
 
+**Reviewer checkpoint 3: APPROVE WITH CHANGES.** Applied:
+- Must-fix: the banner claimed "Depths and capacity are assumed", but the layer holds none. It now reads "ILLUSTRATIVE: mapped OpenStreetMap waterway lines only, not GHMC data. No depth, width or capacity is modelled. Not used in any score or prediction." It is updated in `app.js`, `build_demo_drains.py` and `osm_nalas.json`; tests 2a and 4 tie them together.
+- The legend adds "same OSM source as the model's burned-in channels, so this is not a check".
+- Wording: "503 mapped waterway segments", and counts are "around the domain".
+- The terrain verdict now says "reproducible, not a terrain accuracy check".
+- Test 3 now scans every `.py`, `.c`, `.sh` and `.ipynb` file in the 2D repo, not only `scripts/` and `sim/`.
+
+**Code freeze for the pitch** (reviewer's recommendation). The optional "Oct 2020 places as hit/miss markers" layer waits until after the wifi-off laptop test.
+
 ## Rules for the next stages (agreed with the reviewer, 18 Dec 2026)
 - **3D-2 (drains):** not before a real GHMC pipe network is found. A demo is allowed only with a drain layer labelled "assumed, synthetic, not GHMC data" where the panel can see it, and that layer must not feed any score.
 - **3D-3 (street level):** not before LiDAR or a DSM finer than about 10 m exists. Without one, a street-level view would only be the 150 m grid redrawn, which would mislead.

@@ -75,7 +75,7 @@ def main():
         banner = page.inner_text("#demoBanner") if page.is_visible("#demoBanner") else ""
         check(banner == label, "layer on: banner visible with the exact label")
         legend = page.inner_text("#demoLegend") if page.is_visible("#demoLegend") else ""
-        check("ILLUSTRATIVE nala layer from OpenStreetMap, not GHMC data" in legend, "layer on: legend entry visible")
+        check("not GHMC data" in legend and "not a check" in legend, "layer on: legend entry visible (not GHMC data; same OSM source, not a check)")
         after = snapshot(page)
         for k in ("stats", "scores", "time", "tips"):
             check(before[k] == after[k], f"layer on: {k} unchanged")

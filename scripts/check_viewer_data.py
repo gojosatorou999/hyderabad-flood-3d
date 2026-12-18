@@ -65,7 +65,8 @@ def demo_layer_checks(src, m3):
 
     # 3. nothing that produces depths or scores reads the demo files
     scoring = [os.path.join(ROOT, "scripts", "export_viewer_data.py")]
-    scoring += glob.glob(os.path.join(src, "scripts", "*.py")) + glob.glob(os.path.join(src, "sim", "*.c"))
+    for ext in ("py", "c", "sh", "ipynb"):   # every code file in the 2D repo, wherever it lives
+        scoring += [p for p in glob.glob(os.path.join(src, "**", f"*.{ext}"), recursive=True) if ".venv" not in p]
     users = [os.path.relpath(p, os.path.dirname(ROOT)) for p in scoring
              if re.search(r"demo_drains|osm_nalas", open(p, encoding="utf-8", errors="ignore").read())]
     app_refs = [m.start() for m in re.finditer(r"demo_drains/", app)]

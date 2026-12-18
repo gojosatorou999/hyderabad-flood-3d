@@ -10,4 +10,4 @@
 | built-up cells (p20) | 28048 | -0.013 | 0.020 | 0.000 | 0.629 | 12.20 |
 | plain mean everywhere vs dem_m (shows the effect of the p20 rule) | 117696 | +0.348 | 0.350 | 1.850 | 3.394 | 17.26 |
 
-**Verdict:** CLEAN: away from bridges, dem_m equals the 5 x 5 aggregate of the public tile.
+**Verdict:** CLEAN, meaning REPRODUCIBLE: away from bridges, dem_m equals the 5 x 5 aggregate of the public tile, so 3D-3 would start from the same ground as 3D-1. This is not a terrain accuracy check: GLO-30 is a surface model (trees and buildings included) and the p20 rule is a workaround for that.
