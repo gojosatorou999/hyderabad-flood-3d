@@ -20,7 +20,8 @@ const hexRGB = (h) => [0, 2, 4].map((i) => parseInt(h.replace('#', '').slice(i, 
 
 let CFG, M3, META, PLACES, NX, NY, N, ZREF, UNIT;
 let GROUND, BED, DOMAIN, LAKE, NALA;
-let renderer, scene, camera, controls, terrain, water, depthAttr;
+let renderer, scene, camera, controls, terrain, water, depthAttr, scaleBar;
+const SCALE_KM = 5;
 const S = { storm: null, src: 'sim', mode: 'frame', t: 0, playing: false, exag: 3, frames: {}, peak: {}, lastTick: 0 };
 
 function toMetres(u8) {
@@ -153,18 +154,46 @@ function buildScene(tex) {
   water.frustumCulled = false;
   water.renderOrder = 1;
   scene.add(water);
+
+  // 5 km bar of 1 km blocks lying on the terrain near the south-west corner, so it stays true in perspective
+  scaleBar = new THREE.Group();
+  const km = 1000 / M3.cell_m;
+  for (let k = 0; k < SCALE_KM; k++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(km, 0.5, 1.4), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xffffff : 0x191919 }));
+    b.position.x = (k + 0.5) * km;
+    scaleBar.add(b);
+  }
+  scene.add(scaleBar);
+}
+
+function placeScaleBar() {
+  const r = NY - 14, c0 = 12, c1 = c0 + Math.ceil(SCALE_KM * 1000 / M3.cell_m);
+  let zmax = -Infinity;
+  for (let c = c0; c <= c1; c++) zmax = Math.max(zmax, GROUND[r * NX + c]);
+  scaleBar.position.set(c0 - (NX - 1) / 2, (zmax - ZREF) * S.exag / M3.cell_m + 0.6, r - (NY - 1) / 2);
+}
+
+function placeScaleLabel() {
+  const p = new THREE.Vector3(SCALE_KM * 500 / M3.cell_m, 1.5, 0).applyMatrix4(scaleBar.matrixWorld).project(camera);
+  const el = $('scalelab');
+  if (p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1) { el.style.display = 'none'; return; }
+  const v = $('view');
+  el.style.display = 'block';
+  el.style.left = `${(p.x + 1) / 2 * v.clientWidth}px`;
+  el.style.top = `${(1 - p.y) / 2 * v.clientHeight}px`;
 }
 
 function setExag(e) {
   S.exag = e;
   $('exagVal').textContent = `×${e}`;
-  if (S.storm) showFrame();
   const p = terrain.geometry.attributes.position;
   for (let i = 0; i < N; i++) p.array[3 * i + 1] = (GROUND[i] - ZREF) * e / M3.cell_m;
   p.needsUpdate = true;
   terrain.geometry.computeVertexNormals();
   terrain.geometry.computeBoundingSphere();
   water.material.uniforms.exag.value = e;
+  placeScaleBar();
+  if (S.storm) showFrame();
 }
 
 function resize() {
@@ -375,6 +404,7 @@ function loop(now) {
   controls.update();
   $('needle').style.transform = `rotate(${controls.getAzimuthalAngle()}rad)`;
   renderer.render(scene, camera);
+  placeScaleLabel();
 }
 
 function fail(e) {

@@ -47,3 +47,16 @@ The plan and its gates are in `docs/HYDERABAD_3D_FLOOD_MODEL_GUIDE.md`. The 2D m
 - Already in place: lake hover says "normal lake water is not counted"; training storms are labelled in the picker and the scores box.
 - Pitch-day risk (reviewer): run `python -m http.server` on the pitch laptop with wifi off the night before. Have a screen recording as backup.
 - Pitch wording (reviewer): the 20–36 % in-channel share comes from the burned-in nala assumption, not a fact about real Hyderabad drains.
+- Final verdict round 1c: APPROVE.
+
+## 3D-1 pitch checks (18 Dec 2026)
+- **Scale bar.** A 5 km bar of 1 km blocks lies on the terrain near the south-west corner and follows the height exaggeration, so it stays true in perspective. Its label follows the bar on screen and hides when the bar is off screen.
+- **No internet needed (checked here, not on the pitch laptop).** A full browser session listed every resource it loaded: the page, three.js, config, city layers, storm frames, and the AI switch. **0 requests went anywhere but the local server.** The favicon 404 is silenced. No console errors.
+- **Backup recording.** `pitch/backup_oct2020_3d.mp4` (20.8 s, 1.5 MB, H.264) shows 13–14 Oct 2020 in simulation (+24 h to +50 h, every hour), then the AI at +37 h, then the deepest water over the storm. Two stills are in `pitch/`. Recorded in Chrome at 1440 × 900 on Windows.
+- **Still to do by the team:** the wifi-off test on the actual pitch laptop (`pitch/PITCH_CHECKLIST.md`). It can't be done from this PC.
+
+## Rules for the next stages (agreed with the reviewer, 18 Dec 2026)
+- **3D-2 (drains):** not before a real GHMC pipe network is found. A demo is allowed only with a drain layer labelled "assumed, synthetic, not GHMC data" where the panel can see it, and that layer must not feed any score.
+- **3D-3 (street level):** not before LiDAR or a DSM finer than about 10 m exists. Without one, a street-level view would only be the 150 m grid redrawn, which would mislead.
+- **3D-4 (CFD):** not before 3D-2 and 3D-3 exist and a hotspot with real surveyed geometry is chosen.
+- **Every stage:** keep the honesty rules, don't invent buildings, and send code and tests to @flood3d at each checkpoint.

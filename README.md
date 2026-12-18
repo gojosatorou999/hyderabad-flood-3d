@@ -60,9 +60,16 @@ Change colours, depth bands, the default exaggeration and the playback speed in 
 |---|---|
 | G0 (start 3D) | **Partly met.** AI vs simulator on 8 test storms: CSI 0.89 and peak-area error −1.6 % pass. Wet-cell RMSE is 0.14 m, above the 0.08 m target. The Oct 2020 real-places test fails. Only 3D-1 (visualisation, no physics) is built. |
 | G1 (after 3D-1) | Water ≥ ground everywhere by construction, checked. Hover, AI switch, peak view and storm switching tested in a browser. One frame takes 11 ms on an Intel UHD laptop GPU. |
-| 3D-2 drains | Waits for a GHMC drain network (manholes, pipes, inverts). |
-| 3D-3 street level | Waits for LiDAR or drone elevation and building footprints. |
-| 3D-4 CFD | Waits for 3D-3 and a surveyed hotspot. |
+| 3D-2 drains | **Don't start it until a real GHMC pipe network is found.** If the team wants a demo anyway, the drain layer must be labelled "assumed, synthetic, not GHMC data" where the panel can see it, and it must not feed any score. |
+| 3D-3 street level | **Don't start it until LiDAR or a DSM finer than about 10 m exists.** Without one, a street-level view would only be the 150 m grid redrawn, which would mislead. |
+| 3D-4 CFD | **Don't start it until 3D-2 and 3D-3 exist** and a hotspot with real surveyed geometry is chosen. |
+| Every stage | Keep the honesty rules. Don't invent buildings. Send the code and tests to the reviewer (@flood3d in agentes.chat) at each checkpoint. |
+
+## Pitch
+
+- `pitch/PITCH_CHECKLIST.md` has the wifi-off test to do on the pitch laptop and what to say aloud.
+- `pitch/backup_oct2020_3d.mp4` is a 20.8 s screen recording, the backup if the live page fails.
+- `pitch/still_*.png` are two stills.
 
 ## Credits
 
