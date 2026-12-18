@@ -91,6 +91,79 @@ Not started, per the reviewer: 3D-3 street view, a buildings layer, 3D-4 CFD, an
 
 **Code freeze for the pitch** (reviewer's recommendation). The optional "Oct 2020 places as hit/miss markers" layer waits until after the wifi-off laptop test.
 
+## Stage prototypes 3D-2 / 3D-3 / 3D-4 with mock data (19 Dec 2026)
+The team's decision: build quick prototypes of the later stages with Lia's data (`../hyderabad-3d-data`) plus mock data, with no large downloads (the 13.5 GB height tiles stay undownloaded), everything on `main`, ready for Vercel. The reviewer approved the plan with 13 changes, which are all applied. The pitch build is the tag `pitch-2026-12-19`.
+
+**Common setup** (`stages/common.py`, `configs/stages_assumptions.yaml`):
+- **Tiles:** A, B, C, each 1.5 km, exactly 10 × 10 cells of the 150 m grid, with checked corner transforms. They were picked near GHMC waterlogging points; that list is used for selection only and is never shown or shipped.
+- **Real inputs:** GLO-30 ground (30 m, bilinear), Open Buildings v3 footprints at confidence ≥ 0.7 (A 4,996, B 7,883, C 6,968), OSM roads and waterways, and OSM heights for 41, 8 and 54 buildings.
+- **Mock inputs:** all other building heights (an area rule, drawn in a different colour), road and channel widths and depths, kerbs, pipes and storms.
+- **Cell size 10 m, not 5 m:** this laptop (i5-10310U, busy with other apps) took 27–37 ms per step at 5 m even after moving to PyTorch. At 10 m a 3 h storm takes 45 s.
+
+**3D-2 drains** (`stages/network.py`, `coupled.py`, `s2_run.py`, `test_s2.py`):
+- **Solver:** simplified 1D local-inertial pipes with a Preissmann slot (not SWMM). Node volume is the state, so mass is exact.
+- **Exchange:** Chen et al. weir/orifice exchange, using the smaller of the two laws, so there is no jump at the handover.
+- **Tests, 7 PASS:**
+  - still water;
+  - Manning normal depth (depth error 0.0 %);
+  - clog = 1 gives zero exchange;
+  - surcharge pushes water back onto a street that got no rain;
+  - a puddle drains within 0.4 % of the inlet law;
+  - the slot fill head rise equals Q t / (A_mh + b L);
+  - the per-cell cap holds.
+- **Fixes from reviewer P1:**
+  - links shorter than 15 m merged (5 merged; the shortest is now 19.2 m);
+  - time step ≤ 0.7 L_min / c (largest c·dt/L = 0.70);
+  - per-cell inflow cap;
+  - limiter and slot-storage diagnostics;
+  - outfalls raised to the channel bed (34 of 48 were below it);
+  - flap gates on outfalls (assumed).
+- **Findings:** the first summary mixed outfall discharge into "back out". After the split, nala backflow was about 31,600 m³, an artefact of submerged mock outfalls, hence the flap-gate assumption. The surcharge cap (0.5 vs 1.0) changed nothing, so it does not control the results.
+- **Final runs** on Tile A (90 mm in 2 h, a design storm shape; budget error ≤ 1e-5 % in all 5 cases; about 218 s each):
+
+  | Case | Peak flooded (≥ 0.15 m) | Street → pipes | Surcharge → street | Pipes → waterways | Manholes spilling |
+  |---|---|---|---|---|---|
+  | surface only | 0.263 km² | – | – | – | – |
+  | pipes, clog 0 | 0.249 km² | 26,994 m³ | 19,222 m³ | 3,562 m³ | 48 |
+  | pipes, clog 25 % | 0.249 km² | 23,370 m³ | 15,592 m³ | 3,680 m³ | 49 |
+  | pipes, clog 50 % | 0.250 km² | 20,387 m³ | 12,470 m³ | 3,917 m³ | 48 |
+
+  - **Limiter:** 3.6 % of manhole-steps; it refused about 3,700 m³ of requested outflow. Nothing is lost, but the limiter does shape some flows. This is a known limit of the explicit scheme at this time step.
+  - **Slot:** peak fictitious slot storage about 220 m³; largest c·dt/L 0.70.
+  - **Reading:** the MOCK pipes are small for this storm, which says nothing about real drains.
+
+**3D-3 street level** (`stages/s3_sims.py`, `s3_train.py`):
+- **Runs:** 36 mock hi-res runs (12 design storm shapes × tiles A, B, C), 10 m cells, with the 2D model's drain sink. All budgets close (largest error 0.00000 %). They took 23 min with 4 in parallel.
+- **Model:** a U-Net (16/32/64) trained on 580 frames from tiles A and B. Inputs: the 150 m block average spread back onto the 10 m grid, plus ground, relief, height above the block minimum, footprints, roads and channels. 1,500 steps, 14 min on the CPU.
+- **Held-out Tile C,** 302 frames, scored against the MOCK hi-res simulator with mock storms (closed-loop check, not skill):
+
+  | Method | CSI ≥ 0.15 m | Wet RMSE | Volume error |
+  |---|---|---|---|
+  | U-Net | 0.351 | 0.329 m | 43.2 % |
+  | **U-Net + volume correction** | **0.368** | 0.327 m | 0.0 % |
+  | bilinear | 0.046 | 0.388 m | 44.0 % |
+  | bathtub | 0.291 | 0.415 m | 0.1 % |
+
+  The raw U-Net lost 43 % of the volume. Per-cell volume correction fixes that and gives the best CSI, but the margin over the physically simple bathtub baseline is small. With one held-out tile and 24 training runs, this shows no generalisation.
+- **ILLUSTRATIVE extra:** the downscaler applied to the real 2D surrogate output (13–14 Oct 2020 peak). No street truth exists for it.
+
+**3D-4 "ROM method demo (analytic stand-in, no CFD)"** (`stages/s4_rom.py`):
+- **Setup:** an abstract underbridge (140 m, 10 m wide, sump 4.5 m). Snapshots come from our own smooth formulas (a level pool after 15 min, plus an illustrative log-law velocity).
+- **Model:** 40 training snapshots, POD with 7 modes (99.2 % of the variance), a Gaussian process per mode.
+- **Held-out error:** 1.8–30 % on 5 cases, worst where the pump nearly matches the inflow. This only shows that POD + GP can interpolate our formulas.
+- **First attempt:** errors up to 39 % because the formulas had kinks (volume cap, wet/dry switch). Making them smooth and scaling the depth and velocity blocks helped.
+
+**Page** (`viewer/stages.html`, `stages.js`):
+- four tabs, a red banner, an in-canvas watermark, real and mock heights in different colours, and an assumptions table generated from the YAML;
+- not linked from the pitch viewer.
+
+**Checks:**
+- `scripts/check_stages.py`: assumptions single source (67 keys), tile alignment, pitch files byte-identical, no links or imports, one load path, label wording, no Hyderabad place names or GHMC data, 7 physics tests, all budgets. ALL PASS.
+- `scripts/browser_check_stages.py` (headless Chrome): 13 checks, ALL PASS, with screenshots in `docs/stages/`.
+- Error fixed along the way: the assumptions text first said the tiles were "picked near waterlogging reports", which implied known flood sites. Reworded.
+
+**Deploy:** `vercel.json` (static, `outputDirectory: viewer`) and `.vercelignore`. Not deployed; going public is the team's decision (data licences are in the README).
+
 ## Rules for the next stages (agreed with the reviewer, 18 Dec 2026)
 - **3D-2 (drains):** not before a real GHMC pipe network is found. A demo is allowed only with a drain layer labelled "assumed, synthetic, not GHMC data" where the panel can see it, and that layer must not feed any score.
 - **3D-3 (street level):** not before LiDAR or a DSM finer than about 10 m exists. Without one, a street-level view would only be the 150 m grid redrawn, which would mislead.

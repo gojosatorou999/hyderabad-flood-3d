@@ -1,0 +1,365 @@
+# Single source for every assumed (mock) value used by the stage prototypes (3D-2, 3D-3, 3D-4).
+# Each entry: value, reason, range (plausible), used_in. The page's assumptions table is generated from this file,
+# and scripts/check_stages.py fails if code reads a key that is missing here or a key here is never read.
+# Locations are real, values are not. Nothing here is Hyderabad survey data.
+
+label:
+  banner:
+    value: "PROTOTYPE WITH MOCK DATA. Locations are real, values are not: synthetic storms, assumed drains, depths and building heights. Shows how the method would work, not a prediction for Hyderabad. Not a warning system. Not used in any score."
+    reason: wording agreed with the reviewer (checkpoint plan review, 19 Dec 2026)
+    range: fixed text
+    used_in: [stages.html banner, every stage data file]
+
+grid:
+  tile_size_m:
+    value: 1500
+    reason: exactly 10 x 10 cells of the 150 m model grid, so aggregation is exact
+    range: fixed
+    used_in: [common]
+  dx_m:
+    value: 10.0
+    reason: "demo cell; 5 m measured 27 ms/step on this laptop (i5-10310U), too slow for 36 runs; the ground underneath is only 30 m (GLO-30)"
+    range: 2-10 m
+    used_in: [common, s2, s3]
+  tile_origins_m:
+    value: {A: [229200, 1928400], B: [233550, 1923450], C: [223650, 1927050]}
+    reason: "top-left corners (x, y north) on the 150 m grid, in the dense city centre, chosen with an internal reference list that is not shown; this does not mean the tiles are known flood sites, and names are withheld on purpose"
+    range: any 150 m-aligned point inside the domain
+    used_in: [common]
+  train_tiles:
+    value: [A, B]
+    reason: two neighbourhoods to learn from
+    range: n/a
+    used_in: [s3]
+  test_tiles:
+    value: [C]
+    reason: one held-out neighbourhood; one tile cannot show generalisation
+    range: n/a
+    used_in: [s3]
+
+terrain:
+  road_lowering_m:
+    value: 0.15
+    reason: mock kerb; roads sit below plots so water follows streets
+    range: 0.10-0.20 m
+    used_in: [common]
+
+buildings:
+  min_confidence:
+    value: 0.70
+    reason: drops the least certain Open Buildings footprints; leaves gaps where real buildings exist
+    range: 0.65-0.85
+    used_in: [common]
+  levels_by_area:
+    value: [[80, 2], [200, 3], [500, 4], [1000000000000, 5]]
+    reason: MOCK height rule (area m2 upper bound, storeys) for buildings without an OSM height; drawn in a different colour from real heights
+    range: 1-8 storeys
+    used_in: [common]
+  storey_m:
+    value: 3.0
+    reason: typical storey height
+    range: 2.8-3.5 m
+    used_in: [common]
+
+roads:
+  width_m:
+    value: {motorway: 20, trunk: 18, primary: 15, secondary: 12, tertiary: 9}
+    reason: assumed carriageway widths by OSM class (OSM roads_major has no widths)
+    range: +-30 %
+    used_in: [common]
+  manning_n:
+    value: 0.016
+    reason: asphalt
+    range: 0.013-0.020
+    used_in: [common]
+
+waterways:
+  width_m:
+    value: {drain: 3.0, canal: 6.0, stream: 4.0, river: 25.0, ditch: 1.5}
+    reason: assumed by OSM kind (OSM has widths for 3 of 502 ways)
+    range: x0.5-x2
+    used_in: [common]
+  depth_m:
+    value: {drain: 1.5, canal: 2.0, stream: 1.5, river: 3.0, ditch: 0.8}
+    reason: assumed channel depth burned into the ground
+    range: x0.5-x2
+    used_in: [common]
+  manning_n:
+    value: 0.035
+    reason: earthen, weedy nala
+    range: 0.025-0.06
+    used_in: [common]
+
+surface:
+  manning_open:
+    value: 0.04
+    reason: plots, yards, bare soil
+    range: 0.03-0.06
+    used_in: [common]
+  cfl_alpha:
+    value: 0.6
+    reason: local-inertial stability factor
+    range: 0.5-0.7
+    used_in: [solver]
+  h_min_m:
+    value: 1.0e-4
+    reason: minimum face depth for flow
+    range: 1e-5-1e-3
+    used_in: [solver]
+  edge_slope:
+    value: 0.002
+    reason: open tile edges let water leave as if the ground kept falling
+    range: 0.001-0.005
+    used_in: [solver]
+  max_dt_s:
+    value: 5.0
+    reason: cap on the time step when the tile is dry
+    range: 1-10 s
+    used_in: [solver]
+
+losses:
+  initial_abstraction_ratio:
+    value: 0.2
+    reason: SCS-CN lambda, same as the 2D model
+    range: 0.05-0.2
+    used_in: [solver]
+  road_cn:
+    value: 98
+    reason: paved
+    range: 95-98
+    used_in: [common]
+  drain_blockage:
+    value: 0.25
+    reason: same as the 2D model's assumed blockage; 3D-3 uses the 2D drain capacity as a sink
+    range: 0-0.5
+    used_in: [s3]
+
+storms:
+  durations_h:
+    value: [1, 2, 3]
+    reason: design storm SHAPES (assumed), not return-period storms
+    range: 0.5-6 h
+    used_in: [storms]
+  totals_mm:
+    value: [30, 50, 70, 90, 120]
+    reason: span from a heavy shower to a cloudburst
+    range: 20-200 mm
+    used_in: [storms]
+  peak_fraction:
+    value: [0.3, 0.6]
+    reason: where in the storm the peak falls (min, max)
+    range: 0.2-0.8
+    used_in: [storms]
+  recession_h:
+    value: 2.0
+    reason: dry time after rain so water drains
+    range: 1-6 h
+    used_in: [storms]
+  output_every_min:
+    value: 10
+    reason: frame interval for the viewer and the downscaler
+    range: 5-15 min
+    used_in: [storms]
+  per_tile:
+    value: 12
+    reason: runs per tile (36 in total); keeps CPU time to minutes
+    range: 8-40
+    used_in: [storms]
+  seed:
+    value: 7
+    reason: reproducible storm list
+    range: any
+    used_in: [storms]
+
+pipes:
+  diameter_m:
+    value: {motorway: 1.2, trunk: 1.2, primary: 0.9, secondary: 0.75, tertiary: 0.6}
+    reason: MOCK storm collector under each major road; real GHMC/HMWSSB pipes are not public
+    range: 0.3-1.5 m
+    used_in: [s2]
+  cover_m:
+    value: 1.0
+    reason: soil cover above the pipe crown
+    range: 0.6-1.5 m
+    used_in: [s2]
+  manhole_spacing_m:
+    value: 50
+    reason: typical inlet/manhole spacing
+    range: 30-90 m
+    used_in: [s2]
+  manhole_area_m2:
+    value: 1.0
+    reason: manhole plan area (node storage)
+    range: 0.6-1.5 m2
+    used_in: [s2]
+  manning_n:
+    value: 0.015
+    reason: concrete pipe
+    range: 0.012-0.02
+    used_in: [s2]
+  slot_celerity_ms:
+    value: 10.0
+    reason: "Preissmann slot pressure-wave speed; sets slot width b = g A_full / c^2 for surcharged (full) pipes. The slot is fictitious storage (about 10 % of the pipe area per metre of head for D = 0.6 m), counted in the budget and reported as peak slot volume"
+    range: 5-30 m/s
+    used_in: [s2]
+  slot_cfl:
+    value: 0.7
+    reason: "time step cap dt <= slot_cfl * L_min / c for pressurised (slot) waves; explicit local-inertial is unstable above about 1"
+    range: 0.5-0.9
+    used_in: [s2]
+  min_link_m:
+    value: 15.0
+    reason: pipes shorter than this are merged into one manhole, so the slot time step stays near 1 s
+    range: 10-25 m
+    used_in: [s2]
+  outfall_flap_gate:
+    value: true
+    reason: "outfalls have non-return (flap) gates, so nala water cannot run back into the pipes; without them the mock outfalls at the nala bed took ~31,600 m3 of backflow in one storm"
+    range: true/false
+    used_in: [s2]
+  outfall_above_bed_m:
+    value: 0.0
+    reason: outfall inverts are raised to at least the channel bed they discharge onto (else backflow is permanent)
+    range: 0-0.5 m
+    used_in: [s2]
+  min_slope:
+    value: 0.001
+    reason: pipes laid at least this steep where the ground is flat (inverts deepened downstream)
+    range: 0.0005-0.003
+    used_in: [s2]
+  node_snap_m:
+    value: 8.0
+    reason: road ends closer than this share a manhole
+    range: 3-15 m
+    used_in: [s2]
+  outfall_dist_m:
+    value: 30.0
+    reason: manholes this close to a waterway discharge into it
+    range: 10-60 m
+    used_in: [s2]
+
+inlets:
+  weir_coeff:
+    value: 0.55
+    reason: Cw, assumed (Chen et al. 2007 / Rubinato et al. 2017 range)
+    range: 0.5-0.6
+    used_in: [s2]
+  orifice_coeff:
+    value: 0.55
+    reason: Co, assumed
+    range: 0.5-0.6
+    used_in: [s2]
+  perimeter_m:
+    value: 2.0
+    reason: grate perimeter
+    range: 1.5-3.0 m
+    used_in: [s2]
+  open_area_m2:
+    value: 0.25
+    reason: grate open area
+    range: 0.1-0.5 m2
+    used_in: [s2]
+  surcharge_cap_frac:
+    value: 1.0
+    reason: "surcharge outflow per step is at most this share of the manhole's volume / dt (reviewer: shared limiter at 1.0; 0.5 run as a sensitivity check)"
+    range: 0.5-1.0
+    used_in: [s2]
+  clog_scenarios:
+    value: [0.0, 0.25, 0.5]
+    reason: inlet clogging scenarios (Hyderabad drains often carry silt and garbage; assumed)
+    range: 0-1
+    used_in: [s2]
+
+downscaler:
+  widths:
+    value: [16, 32, 64]
+    reason: small U-Net that trains on a CPU in minutes
+    range: n/a
+    used_in: [s3]
+  patch_px:
+    value: 128
+    reason: training crop (1.28 km at 10 m cells)
+    range: 64-150
+    used_in: [s3]
+  volume_weight:
+    value: 0.1
+    reason: soft penalty so each 150 m cell keeps the water volume it was given
+    range: 0.01-1
+    used_in: [s3]
+  steps:
+    value: 1500
+    reason: CPU budget
+    range: 1000-20000
+    used_in: [s3]
+  lr:
+    value: 0.002
+    reason: AdamW, OneCycle
+    range: 5e-4-3e-3
+    used_in: [s3]
+  batch:
+    value: 8
+    reason: CPU memory
+    range: 4-16
+    used_in: [s3]
+  wet_weight:
+    value: 4.0
+    reason: extra loss weight on cells >= 0.15 m, as in the 2D model
+    range: 2-8
+    used_in: [s3]
+
+rom:
+  length_m:
+    value: 140
+    reason: "ABSTRACT underbridge (no real place); road length between the two ramp tops"
+    range: 80-200 m
+    used_in: [s4]
+  width_m:
+    value: 10
+    reason: carriageway between walls
+    range: 7-14 m
+    used_in: [s4]
+  sump_depth_m:
+    value: 4.5
+    reason: road low point below the surrounding ground
+    range: 3-6 m
+    used_in: [s4]
+  flat_m:
+    value: 30
+    reason: level section under the deck
+    range: 15-50 m
+    used_in: [s4]
+  q_range_m3s:
+    value: [0.1, 3.0]
+    reason: inflow from the street (min, max)
+    range: n/a
+    used_in: [s4]
+  pump_range_m3s:
+    value: [0.0, 1.0]
+    reason: pump rate (min, max)
+    range: n/a
+    used_in: [s4]
+  snapshot_min:
+    value: 15
+    reason: time after the inflow starts at which each snapshot is taken; short enough that the sump never fills to the brim (no capacity kink)
+    range: 15-120 min
+    used_in: [s4]
+  n_train:
+    value: 40
+    reason: snapshots for POD
+    range: 15-60
+    used_in: [s4]
+  n_test:
+    value: 5
+    reason: held-out snapshots
+    range: 3-10
+    used_in: [s4]
+  energy:
+    value: 0.99
+    reason: POD energy kept
+    range: 0.95-0.999
+    used_in: [s4]
+  z0_m:
+    value: 0.002
+    reason: roughness length of the ILLUSTRATIVE log-law profile (not physically meaningful in a filling sump)
+    range: 0.001-0.01 m
+    used_in: [s4]

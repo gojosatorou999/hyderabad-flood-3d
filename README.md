@@ -21,6 +21,40 @@ Open http://localhost:8766.
 - Drag to rotate, right-drag to pan, scroll to zoom.
 - Hover for the depth at a point, from both the simulator and the AI.
 
+The pitch build is the git tag **`pitch-2026-12-19`** (`git checkout pitch-2026-12-19`). `main` adds the stage prototypes (below) but does not change the pitch viewer: the tests check that `index.html`, `app.js` and their data are unchanged and do not link to the prototypes.
+
+## Stage prototypes: 3D-2, 3D-3, 3D-4 (`viewer/stages.html`)
+
+A separate page, open at http://localhost:8766/stages.html. It is **not linked from the pitch viewer**. Every tab carries a red banner: "PROTOTYPE WITH MOCK DATA. Locations are real, values are not… Not a warning system. Not used in any score." The 3D view also carries a watermark. Every assumed value is in `configs/stages_assumptions.yaml`, which also generates the page's Assumptions tab.
+
+| Tab | What it shows | Real inputs | Mock / stand-in |
+|---|---|---|---|
+| **3D-2 Drains (method demo)** | Tile A (1.5 km, 10 m cells): street water coupled to a pipe network. Manholes are coloured by how full the pipes are, and spilling manholes are shown. Cases: surface only, and pipes with inlets 0 / 25 / 50 % clogged. | GLO-30 ground, Open Buildings footprints, OSM roads and waterways | the pipe network (collectors along major roads), pipe sizes and depths, inlet coefficients, the storm shape. The solver is simplified local-inertial with a Preissmann slot, not SWMM. |
+| **3D-3 Street level (method demo)** | A downscaler from 150 m to 10 m on held-out Tile C. It is compared with bilinear and bathtub baselines and with the mock hi-res simulator. There is also an ILLUSTRATIVE downscale of the real 2D output for Oct 2020. | as above, plus the 2D model's CN and drain capacity | 36 mock hi-res runs (design storm shapes), building heights where OSM has none. Scores are a closed-loop check, not skill. |
+| **3D-4 ROM method demo (analytic stand-in, no CFD)** | An abstract underbridge with no real place. Inflow and pump sliders drive a POD + Gaussian-process reduced-order model live in the browser. | none | everything. Snapshots come from our own formulas, and the velocities are illustrative. |
+
+Rebuild everything:
+```bash
+python -m stages.common          # tile layers from ../hyderabad-3d-data (streams the 633 MB Open Buildings file once)
+python -m stages.s2_run          # 3D-2: four coupled runs on Tile A (~4 min on a 4-core laptop)
+python -m stages.s3_sims         # 3D-3: 36 hi-res runs (~35 min)
+python -m stages.s3_train        # 3D-3: downscaler + baselines + viewer data
+python -m stages.s4_rom          # 3D-4: POD + GP
+python scripts/check_stages.py   # assumptions, isolation, labels, physics tests, water budgets
+python scripts/browser_check_stages.py   # headless Chrome run of every tab, with screenshots in docs/stages/
+```
+GHMC/TGRAC layers (licence unclear) are used only to pick tile locations. They are not drawn, shipped or committed, and the tiles are called A, B, C on purpose.
+
+## Deploy on Vercel (static, no build)
+
+`vercel.json` serves the `viewer/` folder as a static site: framework "Other", `outputDirectory: viewer`, no build step. The `.gz` data files are served as `application/octet-stream`, and the pages send `X-Robots-Tag: noindex`.
+
+1. In Vercel: **Add New → Project → Import** `gojosatorou999/hyderabad-flood-3d`. The repo is private, so allow Vercel's GitHub app to see it. Keep the preset "Other" and leave the build settings empty, since `vercel.json` sets them.
+2. Deploy. `/` is the pitch viewer and `/stages.html` is the prototypes page.
+3. Use Git deploys, not `vercel deploy` from the command line: the CLI upload limit on the free Hobby plan is 100 MB, and `viewer/` is close to that.
+4. After the first deploy, open `/` and check that the storms load. If you see "Could not load data", look in the browser's network tab for a `.gz` response with `Content-Encoding: gzip`; tell us and we will rename the files.
+5. **Before making it public**, decide on the data terms. A public site republishes OpenStreetMap-derived data (ODbL: attribution and share-alike), Google Open Buildings (CC BY 4.0: attribution) and the Copernicus DEM (attribution). The credits are on both pages. To keep it to the team, turn on Vercel **Deployment Protection** (Vercel Authentication or a password) in the project settings.
+
 ## What it shows
 
 | Element | Source | Notes |

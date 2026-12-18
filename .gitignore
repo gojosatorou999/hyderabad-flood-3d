@@ -3,3 +3,4 @@ __pycache__/
 .playwright-mcp/
 *.pyc
 data_audit/raw/
+stages_data/

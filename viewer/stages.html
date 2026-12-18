@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE, MOCK DATA: 3D stages preview</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --page: #f4f4f2; --surface: #ffffff; --ink: #191919; --ink2: #5f5f5f; --line: #dddddd; --crit: #dc3c3d; --warn: #fbb315;
+          --real: #3a7d44; --mock: #b5651d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--page); }
+  #banner { position: sticky; top: 0; z-index: 10; background: var(--crit); color: #fff; font-weight: 600; font-size: 13px; padding: 8px 16px; }
+  #tabs { display: flex; gap: 2px; padding: 6px 12px 0; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  #tabs button { border: 1px solid var(--line); border-bottom: none; background: var(--page); padding: 7px 12px; cursor: pointer; font: inherit; border-radius: 6px 6px 0 0; }
+  #tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  #wrap { display: grid; grid-template-columns: 360px 1fr; height: calc(100vh - 78px); }
+  #panel { overflow-y: auto; padding: 12px 16px; background: var(--surface); border-right: 1px solid var(--line); }
+  #view { position: relative; overflow: hidden; }
+  #view canvas { display: block; }
+  .wm { position: absolute; right: 14px; bottom: 12px; color: rgba(220,60,61,.85); font-weight: 800; font-size: 20px; letter-spacing: .06em; pointer-events: none; text-shadow: 0 0 4px #fff; }
+  .wm2 { position: absolute; left: 14px; top: 12px; color: rgba(220,60,61,.75); font-weight: 700; font-size: 13px; pointer-events: none; text-shadow: 0 0 3px #fff; }
+  h2 { font-size: 16px; margin: 4px 0 8px; }
+  label.row { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 13px; }
+  select, input[type=range] { width: 100%; }
+  .controls { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .controls button { padding: 5px 12px; font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--page); border-radius: 4px; }
+  .note { font-size: 12px; color: var(--ink2); }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-top: 10px; font-size: 12.5px; background: var(--page); }
+  .box.warn { border-color: var(--crit); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; font-size: 12px; color: var(--ink2); }
+  .legend i { display: inline-block; width: 18px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .tag { font-size: 11px; font-weight: 700; padding: 0 5px; border-radius: 3px; color: #fff; margin-left: 4px; }
+  .tag.real { background: var(--real); } .tag.mock { background: var(--mock); }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; margin-top: 6px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 3px 4px; text-align: left; vertical-align: top; }
+  #stats { position: absolute; left: 14px; bottom: 12px; background: rgba(255,255,255,.92); padding: 6px 10px; border-radius: 6px; font-size: 12.5px; max-width: 60%; }
+  #status { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); background: rgba(255,255,255,.95); padding: 8px 14px; border-radius: 6px; display: none; }
+  #assume { padding: 12px 16px; overflow: auto; height: calc(100vh - 78px); display: none; background: var(--surface); }
+  @media (max-width: 860px) { #wrap { grid-template-columns: 1fr; grid-template-rows: auto 60vh; height: auto; } }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./vendor/three/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="banner" role="alert">Loading label…</div>
+<nav id="tabs">
+  <button data-tab="s2" class="on">3D-2 Drains (method demo)</button>
+  <button data-tab="s3">3D-3 Street level (method demo)</button>
+  <button data-tab="s4">3D-4 ROM method demo (analytic stand-in, no CFD)</button>
+  <button data-tab="assume">Assumptions</button>
+</nav>
+<div id="wrap">
+  <aside id="panel"></aside>
+  <main id="view">
+    <div class="wm">PROTOTYPE · MOCK DATA</div>
+    <div class="wm2">Locations are real, values are not. Not a prediction.</div>
+    <div id="stats"></div>
+    <div id="status"></div>
+  </main>
+</div>
+<section id="assume"></section>
+<script type="module" src="./stages.js"></script>
+</body>
+</html>

@@ -5,6 +5,7 @@ Do this **tonight, on the laptop you will present from**, in the browser you wil
 ## 1. Get the files (needs internet, do it before turning wifi off)
 - [ ] The repo `gojosatorou999/hyderabad-flood-3d` is **private**. Either the owner adds your GitHub account as a collaborator, or downloads it as a ZIP and copies it over.
 - [ ] `git clone https://github.com/gojosatorou999/hyderabad-flood-3d.git`, or unzip it.
+- [ ] `git checkout pitch-2026-12-19`, the exact build that was tested and approved. `main` also contains the stage prototypes on a separate page; the pitch viewer itself is unchanged.
 - [ ] `python3 --version` prints a version. If macOS asks to install the command line tools, do it now, while you have internet.
 
 ## 2. Wifi off test

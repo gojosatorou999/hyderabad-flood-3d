@@ -1,0 +1,9 @@
+.venv/
+stages_data/
+data_audit/raw/
+pitch/
+docs/
+scripts/
+stages/
+configs/
+*.py
