@@ -76,11 +76,14 @@ const WATER_VS = `
   attribute float ground;
   attribute float bed;
   attribute float depth;
+  attribute float lake;
   uniform float exag, zref, cell;
   varying float vDepth;
   varying float vChan;
+  varying float vLake;
   varying vec3 vView;
   void main() {
+    vLake = lake;
     float wse = bed + depth;
     vChan = wse < ground ? 1.0 : 0.0;       // inside a channel, below street level: drawn at street level, own colour
     vec3 p = vec3(position.x, (max(wse, ground) - zref) * exag / cell, position.z);
@@ -97,9 +100,10 @@ const WATER_FS = `
   uniform vec3 chanCol;
   varying float vDepth;
   varying float vChan;
+  varying float vLake;
   varying vec3 vView;
   void main() {
-    if (vDepth < minDepth) discard;
+    if (vDepth < minDepth || vLake > 0.5) discard;   // no water drawn over the lake half of an edge triangle
     vec3 col = cols[0];
     for (int i = 1; i < 6; i++) if (vDepth >= thr[i]) col = cols[i];
     if (vChan > 0.5) col = chanCol;
@@ -131,6 +135,7 @@ function buildScene(tex) {
   const wg = gridGeometry(false);
   wg.setAttribute('ground', new THREE.BufferAttribute(GROUND, 1));
   wg.setAttribute('bed', new THREE.BufferAttribute(BED, 1));
+  wg.setAttribute('lake', new THREE.BufferAttribute(Float32Array.from(LAKE), 1));
   depthAttr = new THREE.BufferAttribute(new Float32Array(N), 1);
   depthAttr.setUsage(THREE.DynamicDrawUsage);
   wg.setAttribute('depth', depthAttr);
@@ -318,7 +323,7 @@ function hover(ev) {
     lines.push('Model value for the whole 150 m cell');
     const sd = frameDepth(S.src, i);
     if (BED[i] < GROUND[i] - 0.1) {
-      lines.push(`Channel cell: bed ${(GROUND[i] - BED[i]).toFixed(1)} m below street (burned in, assumed); depth is from the bed`);
+      lines.push(`Channel cell: bed ${(GROUND[i] - BED[i]).toFixed(1)} m below street (burned in, assumed, not surveyed); depth is from the bed`);
       if (sd !== null && sd > 0 && BED[i] + sd < GROUND[i]) lines.push(`Water surface ${(GROUND[i] - BED[i] - sd).toFixed(1)} m below street level`);
     }
   }

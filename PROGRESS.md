@@ -39,4 +39,11 @@ The plan and its gates are in `docs/HYDERABAD_3D_FLOOD_MODEL_GUIDE.md`. The 2D m
   - no-buildings caption.
 - New checks (PASS): cell (0,0) corner at x = 201450, y = 1954800 with the same transform as the 2D demo; Hussain Sagar (17.4239 N, 78.4738 E, assumed reference point) falls on lake cells.
 - Not applied: running from `file://`. Chrome blocks ES modules and `fetch` from local files, so a local server is required; the README says so and says to test on the pitch laptop.
-- Lake drawing: lake vertices have depth 0. Only the interpolated edge of a wet neighbour can reach up to half a cell into a lake, which is the same edge blur as anywhere else.
+- Lake drawing: lake vertices have depth 0, but the interpolated edge of a wet neighbour reached up to half a cell into a lake.
+
+**Review round 1b.** APPROVE WITH CHANGES; the reviewer accepted the `file://` reasoning.
+- Fixed: a per-vertex lake flag; the water shader discards the lake half of edge triangles. Checked visually at Osman Sagar and Himayat Sagar: water stops at the shoreline. No console or shader errors.
+- Also: "not surveyed" on the channel hover; "colours are per cell, blended at cell edges".
+- Already in place: lake hover says "normal lake water is not counted"; training storms are labelled in the picker and the scores box.
+- Pitch-day risk (reviewer): run `python -m http.server` on the pitch laptop with wifi off the night before. Have a screen recording as backup.
+- Pitch wording (reviewer): the 20–36 % in-channel share comes from the burned-in nala assumption, not a fact about real Hyderabad drains.
