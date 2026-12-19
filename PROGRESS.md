@@ -214,6 +214,7 @@ The team asked for a real 3D map where you can pick a place and view it: `viewer
 - **Map:** MapLibre GL JS 6.23.0 (vendored), OpenFreeMap tiles with 3D buildings, AWS Terrain Tiles for relief. This page needs internet; the main viewer does not.
 - **Water:** the same storm frames, depth bands and teal channel rule as the main viewer, placed by the grid's four corners (position error 6 m mean, 19 m max, plus up to 4 m of corner rounding; the page says ±25 m). MapLibre's default perspective warp gave 24 m mean and 37 m max, so `setWarp('flat')` is set.
 - **Bug fixed:** with terrain on, MapLibre caches the draped ground and never clears it for canvas sources. The water was missing on first load and frozen during Play until the camera moved. `refreshDrape()` clears the cache on every redraw.
+- **Slow networks:** the page waited for every outside tile before adding the water, so one stuck tile blocked it for ever. It now waits only for the map style, and after 15 s without one it says so and points to the offline viewer.
 - **Also fixed:** an open popup kept the old depth when the time changed; on phones the map sat far below the controls.
 - **Checks:** `browser_check_map.py` ALL PASS, including pixel checks with the camera still; both fail when the fix is removed. A fixed 1.2 s wait in `browser_check_stages.py` was too short on one run; it now waits for the view itself.
 - **Reviewer (@flood3d, from the written description only):** approve with changes. Done:

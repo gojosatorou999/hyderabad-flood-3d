@@ -216,7 +216,10 @@ async function init() {
   window.floodMap = map;   // handle for the browser tests
   map.on('error', (e) => console.warn('map:', e && e.error ? e.error.message : e));
   wire();
-  await new Promise((res) => map.once('load', res));
+  // 'style.load', not 'load': 'load' waits for every outside tile, so one stuck tile would hold back the water for ever
+  const slow = setTimeout(() => status('The map server is not answering. Check the internet connection, or use the offline viewer (link in the panel).'), 15000);
+  await new Promise((res) => map.once('style.load', res));
+  clearTimeout(slow);
   // the flood layer: a canvas redrawn every frame, placed on the model grid's four corners, under the 3D buildings
   const under = map.getLayer('building-3d') ? 'building-3d' : undefined;
   // the style draws buildings 80 % opaque, so water under them would tint the roofs as if they were flooded

@@ -116,6 +116,23 @@ def main():
         check(not bad, f"no console errors ({bad[:3] or 'none'})")
         if warns:
             print("INFO warnings:", warns[:3])
+        stuck = b.new_page(viewport={"width": 1440, "height": 900})
+        stuck.route("**/*.pbf", lambda r: None)       # never answered
+        stuck.route("**/terrarium/**", lambda r: None)
+        stuck.goto(f"http://127.0.0.1:{srv.server_port}/map.html")
+        try:
+            stuck.wait_for_function("document.getElementById('stats').textContent.includes('Flooded')", timeout=60000)
+            loaded = True
+        except Exception:
+            loaded = False
+        check(loaded, "stuck map tiles do not hold back the flood layer")
+        stuck.close()
+        down = b.new_page()
+        down.route("**/tiles.openfreemap.org/**", lambda r: None)
+        down.goto(f"http://127.0.0.1:{srv.server_port}/map.html")
+        down.wait_for_timeout(18000)
+        check("offline viewer" in down.inner_text("#status"), "map server down: the page says so and points to the offline viewer")
+        down.close()
         ph = b.new_context(**p.devices["Pixel 7"]).new_page()
         ph.goto(f"http://127.0.0.1:{srv.server_port}/map.html")
         ph.wait_for_function("document.getElementById('stats').textContent.includes('Flooded')", timeout=180000)
