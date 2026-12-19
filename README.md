@@ -65,7 +65,12 @@ GHMC/TGRAC layers (licence unclear) are used only to pick tile locations. They a
 | Teal water | water still inside a nala or channel, below street level | Drawn at street level so it stays visible. 20–36 % of wet cell-frames per storm (see the checks). |
 | Scores | `runs/model/test_summary.csv` and the per-storm scores in `meta.json` | **Against our simulator, not real floods.** The Oct 2020 real-places test (FAIL) is stated on the page. |
 
-There are no buildings, because the 2D repo has no building footprints yet; the viewer does not invent them from built-up fraction.
+**City map and 3D buildings** (`scripts/export_city_map.py` → `viewer/data/city/`, 12 MB):
+- **Default map:** a city map (about 6.7 m per pixel) drawn here from OpenStreetMap data (roads, water, nalas) plus 2.17 million Google Open Buildings footprints. It is not scraped map tiles, so it works offline and respects the OSM tile policy. "Hillshade" switches back to the old base map.
+- **3D buildings:** the 249,091 largest footprints (≥ 204 m²) as oriented boxes. Heights come from OSM for 1,424 of them (grey, REAL); all others are ASSUMED from the footprint area (tan). The boxes use the same height exaggeration as the terrain.
+- **Buildings are context only:** the 150 m flood model does not include them, so water can appear to pass through them.
+- **Gaps:** when the map was built (19 Dec 2026), the Overpass servers were overloaded, so minor streets came through for only 1 of 16 map areas, and railways and parks are missing. Re-run the script later to fill them; downloads are cached in `data_audit/raw/osm_city/`.
+- **Test:** `scripts/browser_check_city.py` (headless Chrome) runs the switch and toggle and checks for console errors and requests outside the local server. About 24 fps with all buildings in view.
 
 ## Rebuild the data
 

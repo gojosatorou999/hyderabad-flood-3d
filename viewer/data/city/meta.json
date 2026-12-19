@@ -1,0 +1,32 @@
+{
+ "n_boxes": 249091,
+ "n_real_height": 1424,
+ "n_footprints_on_map": 2174092,
+ "min_area_3d_m2": 204.5,
+ "layout": [
+  "col",
+  "row",
+  "length_m",
+  "width_m",
+  "angle_rad",
+  "height_m"
+ ],
+ "map": {
+  "file": "basemap.jpg",
+  "width": 8192,
+  "height": 7835,
+  "m_per_px": 6.72
+ },
+ "label": "Map drawn from OpenStreetMap data (major roads, minor streets in 1 of 16 map areas, water bodies, nalas and rivers; railways and parks missing, the OSM server was busy) and Google Open Buildings footprints. 3D: the 249,091 largest of 2,174,092 footprints. Heights: OSM where tagged (1,424 buildings, REAL); all others ASSUMED from footprint area (2-5 storeys x 3 m). Buildings are context only: the flood model on this page does not include them.",
+ "credits": [
+  "(c) OpenStreetMap contributors (ODbL)",
+  "Google Open Buildings v3 (CC BY 4.0)"
+ ],
+ "layers": {
+  "major_roads": true,
+  "minor_street_areas": "1 of 16",
+  "rail_parks": false,
+  "water_fallback": "Lakeer Waterbodies.geojson (OpenStreetMap)"
+ },
+ "fetched": "2026-12-19"
+}

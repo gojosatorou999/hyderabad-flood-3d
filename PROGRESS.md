@@ -191,3 +191,20 @@ The team's decision: build quick prototypes of the later stages with Lia's data 
 - **3D-3 (street level):** not before LiDAR or a DSM finer than about 10 m exists. Without one, a street-level view would only be the 150 m grid redrawn, which would mislead.
 - **3D-4 (CFD):** not before 3D-2 and 3D-3 exist and a hotspot with real surveyed geometry is chosen.
 - **Every stage:** keep the honesty rules, don't invent buildings, and send code and tests to @flood3d at each checkpoint.
+
+## City map and 3D buildings in the main viewer (19 Dec 2026)
+The team asked for a Hyderabad OSM map with 3D buildings in the 3D view.
+- **Map:** `scripts/export_city_map.py` draws the map itself (8192 × 7835 px, 6.72 m/px, cell centre to cell centre, so it lines up with the terrain mesh). Sources:
+  - OpenStreetMap major roads (13,159 ways; one Overpass query, cached);
+  - nalas and rivers (Lia's OSM file);
+  - water bodies (Lakeer OSM extract, as a fallback);
+  - 2,174,092 Open Buildings footprints (confidence ≥ 0.7).
+
+  No map tiles were scraped (the OSM tile policy forbids bulk downloads), and the viewer stays offline: 0 external requests in the browser test.
+- **3D:** the 249,091 largest footprints (≥ 204 m²) as oriented boxes in one instanced mesh, following the height exaggeration. Heights are REAL for 1,424 buildings (OSM height or levels × 3 m) and ASSUMED for all others (area rule, 2–5 storeys), in different colours with a legend. The page says the buildings are context only and not in the flood model.
+- **Gaps:** the Overpass servers returned 502/504 for most queries. Minor streets came through for 1 of 16 areas, and railways and parks are missing. The map label says so, generated from the layers actually drawn.
+- **Fixed along the way:**
+  - a first label claimed railways and parks that were not drawn;
+  - 909 boxes fell just outside the grid (the lat/lon query box is larger), now filtered;
+  - a credit rewording broke the demo layer's credit test, now reworded.
+- **Checks:** `check_viewer_data.py` ALL PASS (5 new city checks); `browser_check_city.py` ALL PASS (about 24 fps headless, 0 console errors, 0 external requests); `browser_check_demo.py` and `check_stages.py` still pass.

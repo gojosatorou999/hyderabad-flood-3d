@@ -85,6 +85,35 @@ def demo_layer_checks(src, m3):
     print(f"INFO demo layer: {len(demo['lines'])} OSM lines, {n_pts} points, kinds {demo['meta']['counts']}, fetched {demo['meta']['fetched']}")
 
 
+def city_checks(m3):
+    """City map (OSM data + Open Buildings) and 3D building boxes in viewer/data/city/."""
+    d = os.path.join(DATA, "city")
+    if not os.path.exists(os.path.join(d, "meta.json")):
+        print("INFO city map not exported (scripts/export_city_map.py); the viewer falls back to the hillshade")
+        return
+    meta = json.load(open(os.path.join(d, "meta.json"), encoding="utf-8"))
+    n = meta["n_boxes"]
+    f = np.frombuffer(gzip.decompress(open(os.path.join(d, "buildings.f32.gz"), "rb").read()), dtype="<f4")
+    real = np.frombuffer(gzip.decompress(open(os.path.join(d, "buildings_real.u8.gz"), "rb").read()), dtype="u1")
+    check(f.size == 6 * n and real.size == n and int(real.sum()) == meta["n_real_height"],
+          f"city: {n:,} building boxes, {int(real.sum()):,} with real OSM heights, arrays consistent")
+    c, r, L, W, ang, h = f.reshape(6, n)
+    check(bool((c > -1).all() and (c < m3["nx"]).all() and (r > -1).all() and (r < m3["ny"]).all()),
+          "city: every building box sits inside the viewer grid")
+    check(bool((L > 0).all() and (W > 0).all() and (h >= 1).all() and (h <= 300).all()),
+          f"city: box sizes plausible (length {L.min():.1f}-{L.max():.0f} m, height {h.min():.0f}-{h.max():.0f} m)")
+    lab = meta["label"]
+    check(all(w in lab for w in ("ASSUMED", "REAL", "context only", "OpenStreetMap", "Open Buildings")) and
+          "(c) OpenStreetMap contributors (ODbL)" in meta["credits"] and "Google Open Buildings v3 (CC BY 4.0)" in meta["credits"],
+          "city: label says heights ASSUMED except OSM (REAL), buildings are context only; credits OSM (ODbL) and Open Buildings (CC BY 4.0)")
+    from PIL import Image
+    w, hgt = Image.open(os.path.join(d, "basemap.jpg")).size
+    a = m3["transform"][0]
+    aspect = (m3["ny"] - 1) * a / ((m3["nx"] - 1) * a)
+    check((w, hgt) == (meta["map"]["width"], meta["map"]["height"]) and abs(hgt / w - aspect) < 1e-3,
+          f"city: map image {w} x {hgt} px spans cell centre to cell centre (aspect {hgt / w:.4f} vs grid {aspect:.4f})")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=os.path.join(ROOT, "..", "hyderabad-flood-surrogate"))
@@ -129,6 +158,7 @@ def main():
                       f"(the viewer draws these at street level)")
 
     demo_layer_checks(src, m3)
+    city_checks(m3)
 
     if fails:
         sys.exit(f"{len(fails)} check(s) failed")

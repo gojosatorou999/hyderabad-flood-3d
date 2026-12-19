@@ -76,6 +76,82 @@ async function baseTexture() {
   return tex;
 }
 
+// City map (drawn from OSM data + Open Buildings footprints by scripts/export_city_map.py); falls back to the hillshade if absent
+async function cityTexture() {
+  try {
+    const img = new Image();
+    img.src = 'data/city/basemap.jpg';
+    await img.decode();
+    const max = renderer.capabilities.maxTextureSize;
+    let src = img;
+    if (img.width > max || img.height > max) {
+      const s = max / Math.max(img.width, img.height), cv = document.createElement('canvas');
+      cv.width = Math.floor(img.width * s); cv.height = Math.floor(img.height * s);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      src = cv;
+    }
+    const tex = new THREE.Texture(src);
+    tex.needsUpdate = true;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return tex;
+  } catch (e) {
+    console.warn('city map not available, using the hillshade', e);
+    return null;
+  }
+}
+
+let buildings = null, BLD = null;
+async function loadBuildings() {
+  try {
+    const meta = await getJSON('data/city/meta.json');
+    const [f, real] = await Promise.all([gunzip('data/city/buildings.f32.gz'), gunzip('data/city/buildings_real.u8.gz')]);
+    const a = new Float32Array(f.buffer, f.byteOffset, f.byteLength / 4), n = meta.n_boxes;
+    BLD = { n, c: a.subarray(0, n), r: a.subarray(n, 2 * n), L: a.subarray(2 * n, 3 * n), W: a.subarray(3 * n, 4 * n), ang: a.subarray(4 * n, 5 * n), h: a.subarray(5 * n, 6 * n), real, meta };
+  } catch (e) {
+    console.warn('3D buildings not available', e);
+    $('bldg').disabled = true; $('bldg').checked = false; $('bldgLegend').style.display = 'none';
+    return;
+  }
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  geo.translate(0, 0.5, 0);
+  buildings = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), BLD.n);
+  const cr = new THREE.Color('#8c929b'), cm = new THREE.Color('#d8c39a');
+  for (let i = 0; i < BLD.n; i++) buildings.setColorAt(i, BLD.real[i] ? cr : cm);
+  buildings.frustumCulled = false;
+  scene.add(buildings);
+  placeBuildings();
+  buildings.visible = $('bldg').checked;
+  $('bldgNote').textContent = BLD.meta.label;
+}
+
+function groundAt(c, r) {
+  const c0 = Math.min(NX - 2, Math.max(0, Math.floor(c))), r0 = Math.min(NY - 2, Math.max(0, Math.floor(r)));
+  const fc = Math.min(1, Math.max(0, c - c0)), fr = Math.min(1, Math.max(0, r - r0)), g = (rr, cc) => GROUND[rr * NX + cc];
+  return (1 - fr) * ((1 - fc) * g(r0, c0) + fc * g(r0, c0 + 1)) + fr * ((1 - fc) * g(r0 + 1, c0) + fc * g(r0 + 1, c0 + 1));
+}
+
+function placeBuildings() {
+  if (!buildings) return;
+  const k = S.exag / M3.cell_m, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
+  for (let i = 0; i < BLD.n; i++) {
+    const c = BLD.c[i], r = BLD.r[i];
+    p.set(c - (NX - 1) / 2, (groundAt(c, r) - ZREF) * k, r - (NY - 1) / 2);
+    q.setFromAxisAngle(up, BLD.ang[i]);                    // UTM angle (east->north) = rotation about +y in this scene
+    s.set(BLD.L[i] / M3.cell_m, Math.max(BLD.h[i] * k, 1e-4), BLD.W[i] / M3.cell_m);
+    buildings.setMatrixAt(i, m.compose(p, q, s));
+  }
+  buildings.instanceMatrix.needsUpdate = true;
+}
+
+const TEX = {};
+function setBase(v) {
+  if (!TEX[v]) v = 'hill';
+  terrain.material.map = TEX[v];
+  terrain.material.needsUpdate = true;
+  document.querySelectorAll('#basemap button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+}
+
 const WATER_VS = `
   attribute float ground;
   attribute float bed;
@@ -121,12 +197,12 @@ function buildScene(tex) {
   $('view').appendChild(renderer.domElement);
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f4);
-  camera = new THREE.PerspectiveCamera(40, 1, 0.5, 6000);
+  camera = new THREE.PerspectiveCamera(40, 1, 0.1, 4000);
   camera.position.set(0, 330, 400);
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.47;
-  controls.minDistance = 15;
+  controls.minDistance = 1;     // 150 m: close enough to see streets and buildings
   controls.maxDistance = 1400;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, 1.7));
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -240,6 +316,7 @@ function setExag(e) {
   water.material.uniforms.exag.value = e;
   placeScaleBar();
   placeDemoDrains();
+  placeBuildings();
   if (S.storm) showFrame();
 }
 
@@ -434,6 +511,9 @@ function wireUI() {
   const dd = $('demoDrains');
   dd.checked = false;
   dd.onchange = () => setDemoDrains(dd.checked).catch(fail);
+  document.querySelectorAll('#basemap button').forEach((b) => (b.onclick = () => setBase(b.dataset.v)));
+  if (!TEX.osm) document.querySelector('#basemap button[data-v=osm]').disabled = true;
+  $('bldg').onchange = () => { if (buildings) buildings.visible = $('bldg').checked; };
   let pending = false;
   renderer.domElement.addEventListener('pointermove', (ev) => {
     if (pending) return;
@@ -472,12 +552,17 @@ async function init() {
   ZREF = M3.ground_min_m;
   S.exag = CFG.exaggeration;
   renderer = new THREE.WebGLRenderer({ antialias: true });
-  buildScene(await baseTexture());
+  const [hill, osm] = await Promise.all([baseTexture(), cityTexture()]);
+  TEX.hill = hill;
+  if (osm) TEX.osm = osm;
+  buildScene(TEX.osm || hill);
   wireUI();
+  setBase(TEX.osm ? 'osm' : 'hill');
   setExag(S.exag);
   resize();
   requestAnimationFrame(loop);
   await loadStorm($('storm').value);
+  await loadBuildings();
 }
 
 init().catch(fail);
