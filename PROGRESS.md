@@ -212,8 +212,16 @@ The team asked for a Hyderabad OSM map with 3D buildings in the 3D view.
 ## Real 3D map with place search (19 Dec 2026)
 The team asked for a real 3D map where you can pick a place and view it: `viewer/map.html`, linked from the main viewer.
 - **Map:** MapLibre GL JS 6.23.0 (vendored), OpenFreeMap tiles with 3D buildings, AWS Terrain Tiles for relief. This page needs internet; the main viewer does not.
-- **Water:** the same storm frames, depth bands and teal channel rule as the main viewer, placed by the grid's four corners (position error: 24 m mean, 37 m max).
+- **Water:** the same storm frames, depth bands and teal channel rule as the main viewer, placed by the grid's four corners (position error 6 m mean, 19 m max, plus up to 4 m of corner rounding; the page says ±25 m). MapLibre's default perspective warp gave 24 m mean and 37 m max, so `setWarp('flat')` is set.
 - **Bug fixed:** with terrain on, MapLibre caches the draped ground and never clears it for canvas sources. The water was missing on first load and frozen during Play until the camera moved. `refreshDrape()` clears the cache on every redraw.
 - **Also fixed:** an open popup kept the old depth when the time changed; on phones the map sat far below the controls.
 - **Checks:** `browser_check_map.py` ALL PASS, including pixel checks with the camera still; both fail when the fix is removed. A fixed 1.2 s wait in `browser_check_stages.py` was too short on one run; it now waits for the view itself.
-- **Not reviewed:** the agentes.chat reviewer could not be reached, so @flood3d has not seen this page or the city map.
+- **Reviewer (@flood3d, from the written description only):** approve with changes. Done:
+  - an always-visible label on the map (prototype, 150 m cells ±25 m, buildings not in the model);
+  - from zoom 14, cell edges, fading water and a "zoom out" hint;
+  - solid buildings: the map style drew them 80 % opaque, so water tinted the roofs (pixel test added);
+  - popups say "area of", "150 m model cell", "not observed", and round to 0.1 m;
+  - notes in the pitch checklist and README on internet use and tile terms.
+
+  Not applied here: the building-height legend and the partial-minor-streets note. They concern the offline city map (which already states both), not this page's OpenStreetMap tiles.
+- **Reviewer guidance for the pitch:** present from the tag `pitch-2026-12-19`. Treat this page as optional.

@@ -26,6 +26,9 @@ Do this **tonight, on the laptop you will present from**, in the browser you wil
 
 Tested by: ____________  Time: ________  Browser: ____________
 
+## Optional: the real 3D map (`map.html`)
+- [ ] It is **not** in the pitch tag and **needs internet**. The main viewer is the fallback if the venue wifi fails. Only use it if this whole checklist has been re-run on that commit, with wifi on.
+
 ## 3. Backup if the live page fails
 - [ ] `pitch/backup_oct2020_3d.mp4` (26.8 s) plays offline **in the player on the pitch laptop** (QuickTime or VLC). It shows 13–14 Oct 2020 in simulation from +24 h to +50 h, then the AI surrogate, then the deepest water. It ends with a 6 s closing card: prototype, G0 not met, the Oct 2020 FAIL, and the limits. The card is also `pitch/closing_card.png`.
 - [ ] Stills: `pitch/still_oct2020_sim.png` and `pitch/still_oct2020_ai_peak.png` are in the slides or on the desktop.

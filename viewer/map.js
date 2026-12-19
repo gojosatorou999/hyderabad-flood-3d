@@ -73,6 +73,24 @@ function refreshDrape() {
   map.triggerRepaint();
 }
 
+// Closer than the model can resolve, the water fades and the 150 m cell edges appear, so it can't pass for street detail.
+const CLOSE_ZOOM = 14;
+const waterOpacity = (v) => ['interpolate', ['linear'], ['zoom'], CLOSE_ZOOM, v, 17, v * 0.6];
+
+function cellEdges() {
+  const merc = ([lon, lat]) => { const m = maplibregl.MercatorCoordinate.fromLngLat([lon, lat]); return [m.x, m.y]; };
+  const [tl, tr, br, bl] = LINK.corners.map(merc);
+  const at = (u, v) => {
+    const k = [0, 1].map((i) => (1 - v) * ((1 - u) * tl[i] + u * tr[i]) + v * ((1 - u) * bl[i] + u * br[i]));
+    const p = new maplibregl.MercatorCoordinate(k[0], k[1]).toLngLat();
+    return [p.lng, p.lat];
+  };
+  const lines = [];
+  for (let c = 0; c <= NX; c++) lines.push([at(c / NX, 0), at(c / NX, 0.5), at(c / NX, 1)]);
+  for (let r = 0; r <= NY; r++) lines.push([at(0, r / NY), at(0.5, r / NY), at(1, r / NY)]);
+  return { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: lines } };
+}
+
 function timeLabel(s, t) {
   const mins = t * 15, rel = `+${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
   if (!s.start) return `${rel} from storm start`;
@@ -112,17 +130,17 @@ function flyTo(p) {
   if (marker) marker.remove();
   marker = new maplibregl.Marker({ color: '#dc3c3d' }).setLngLat([p.lon, p.lat]).addTo(map);
   clearTimeout(popupTimer);   // a newer pick replaces the one still flying
-  popupTimer = setTimeout(() => popupAt(p.lon, p.lat, p.name), 3100);
+  popupTimer = setTimeout(() => popupAt(p.lon, p.lat, `Area of ${p.name}`), 3100);
 }
 
 function popupHTML(lon, lat, title) {
   const cell = cellAt(lon, lat);
-  let html = `<b>${title || 'Selected point'}</b><br>`;
+  let html = `<b>${title || 'Selected point'}</b><br>150 m model cell containing this point (±25 m)<br>`;
   if (!cell) html += 'Outside the model area.';
   else {
-    const i = cell[0] * NX + cell[1], fmt = (v) => (v === null ? '–' : `~${v.toFixed(2)} m`);
+    const i = cell[0] * NX + cell[1], fmt = (v) => (v === null ? '–' : v < 0.05 ? 'under 0.05 m' : `about ${v.toFixed(1)} m`);
     html += LAKE[i] ? 'Lake: normal lake water is not counted.' :
-      `Water depth (model, 150 m cell): simulation ${fmt(depthAt('sim', i))}${S.frames.ai ? `, AI ${fmt(depthAt('ai', i))}` : ''}<br>${S.mode === 'peak' ? 'Deepest over the whole storm' : timeLabel(storm(), S.t)}<br>Ground ${GROUND[i].toFixed(0)} m` +
+      `Water depth, our simulator: <b>${fmt(depthAt('sim', i))}</b>${S.frames.ai ? `<br>Water depth, AI copy of it: <b>${fmt(depthAt('ai', i))}</b>` : ''}<br>Model values, not observed. Both failed the Oct 2020 real-flood check.<br>${S.mode === 'peak' ? 'Deepest over the whole storm' : timeLabel(storm(), S.t)}<br>Ground in the model: ${GROUND[i].toFixed(0)} m` +
       (BED[i] < GROUND[i] - 0.1 ? '<br>Channel cell: depth is from the burned-in nala bed (assumed).' : '');
   }
   return html;
@@ -147,7 +165,7 @@ function wire() {
   document.querySelectorAll('#mode button').forEach((b) => (b.onclick = () => { S.mode = b.dataset.v; setSeg('mode', S.mode); draw(); }));
   $('slider').oninput = (e) => { S.t = +e.target.value; if (S.mode === 'peak') { S.mode = 'frame'; setSeg('mode', 'frame'); } draw(); };
   $('play').onclick = () => { S.playing = !S.playing; $('play').textContent = S.playing ? 'Pause' : 'Play'; if (S.playing) { S.mode = 'frame'; setSeg('mode', 'frame'); } };
-  $('opacity').oninput = (e) => map.setPaintProperty('flood', 'raster-opacity', +e.target.value);
+  $('opacity').oninput = (e) => map.setPaintProperty('flood', 'raster-opacity', waterOpacity(+e.target.value));
   $('bldg').onchange = (e) => { if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', e.target.checked ? 'visible' : 'none'); };
   $('exag').oninput = (e) => { $('exagVal').textContent = `×${e.target.value}`; map.setTerrain({ source: 'terrain', exaggeration: +e.target.value }); };
   $('legend').innerHTML = CFG.bins.map((b) => `<span><i style="background:${b[1]}"></i>${b[2]}</span>`).join('') +
@@ -184,7 +202,7 @@ async function init() {
   const [g, b, lake] = await Promise.all(['ground_dm.u16.gz', 'bed_dm.u16.gz', 'lake.u8.gz'].map((f) => gunzip(`data/${f}`)));
   GROUND = toMetres(g); BED = toMetres(b); LAKE = lake;
   map = new maplibregl.Map({
-    container: 'map', center: LINK.center, zoom: 10.6, pitch: 50, maxPitch: 80,
+    container: 'view', center: LINK.center, zoom: 10.6, pitch: 50, maxPitch: 80,
     attributionControl: { compact: true, customAttribution: 'Flood model: team prototype (not a warning system)' },
   });
   map.setStyle(STYLE, {
@@ -200,9 +218,18 @@ async function init() {
   wire();
   await new Promise((res) => map.once('load', res));
   // the flood layer: a canvas redrawn every frame, placed on the model grid's four corners, under the 3D buildings
+  const under = map.getLayer('building-3d') ? 'building-3d' : undefined;
+  // the style draws buildings 80 % opaque, so water under them would tint the roofs as if they were flooded
+  if (under) map.setPaintProperty('building-3d', 'fill-extrusion-opacity', 1);
   map.addSource('flood', { type: 'canvas', canvas, coordinates: LINK.corners, animate: true });
-  map.addLayer({ id: 'flood', type: 'raster', source: 'flood', paint: { 'raster-opacity': 0.75, 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } },
-    map.getLayer('building-3d') ? 'building-3d' : undefined);
+  map.addLayer({ id: 'flood', type: 'raster', source: 'flood', paint: { 'raster-opacity': waterOpacity(+$('opacity').value), 'raster-resampling': 'nearest', 'raster-fade-duration': 0 } },
+    under);
+  map.addSource('cells', { type: 'geojson', data: cellEdges(), tolerance: 0 });
+  map.addLayer({ id: 'cells', type: 'line', source: 'cells', minzoom: CLOSE_ZOOM, paint: { 'line-color': '#3b4a5a', 'line-width': 1.5, 'line-opacity': 0.65 } }, under);
+  // 'flat' blends straight between the corners: 19 m worst error, against 37 m for MapLibre's default perspective warp
+  map.getSource('flood').setWarp('flat');
+  const closeUp = () => { $('closeHint').style.display = map.getZoom() >= CLOSE_ZOOM ? 'block' : 'none'; };
+  map.on('zoom', closeUp); closeUp();
   await loadStorm($('storm').value);
   requestAnimationFrame(tick);
 }
