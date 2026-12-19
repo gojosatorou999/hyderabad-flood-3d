@@ -208,3 +208,12 @@ The team asked for a Hyderabad OSM map with 3D buildings in the 3D view.
   - 909 boxes fell just outside the grid (the lat/lon query box is larger), now filtered;
   - a credit rewording broke the demo layer's credit test, now reworded.
 - **Checks:** `check_viewer_data.py` ALL PASS (5 new city checks); `browser_check_city.py` ALL PASS (about 24 fps headless, 0 console errors, 0 external requests); `browser_check_demo.py` and `check_stages.py` still pass.
+
+## Real 3D map with place search (19 Dec 2026)
+The team asked for a real 3D map where you can pick a place and view it: `viewer/map.html`, linked from the main viewer.
+- **Map:** MapLibre GL JS 6.23.0 (vendored), OpenFreeMap tiles with 3D buildings, AWS Terrain Tiles for relief. This page needs internet; the main viewer does not.
+- **Water:** the same storm frames, depth bands and teal channel rule as the main viewer, placed by the grid's four corners (position error: 24 m mean, 37 m max).
+- **Bug fixed:** with terrain on, MapLibre caches the draped ground and never clears it for canvas sources. The water was missing on first load and frozen during Play until the camera moved. `refreshDrape()` clears the cache on every redraw.
+- **Also fixed:** an open popup kept the old depth when the time changed; on phones the map sat far below the controls.
+- **Checks:** `browser_check_map.py` ALL PASS, including pixel checks with the camera still; both fail when the fix is removed. A fixed 1.2 s wait in `browser_check_stages.py` was too short on one run; it now waits for the view itself.
+- **Not reviewed:** the agentes.chat reviewer could not be reached, so @flood3d has not seen this page or the city map.

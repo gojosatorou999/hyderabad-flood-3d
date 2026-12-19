@@ -23,6 +23,16 @@ Open http://localhost:8766.
 
 The pitch build is the git tag **`pitch-2026-12-19`** (`git checkout pitch-2026-12-19`). `main` adds the stage prototypes (below) but does not change the pitch viewer: the tests check that `index.html`, `app.js` and their data are unchanged and do not link to the prototypes.
 
+## Real 3D map with place search (`viewer/map.html`)
+
+Open http://localhost:8766/map.html, or use the link at the top of the main viewer. **It needs internet** for the map tiles; the main viewer stays offline.
+- **Map:** an OpenStreetMap map (OpenFreeMap tiles) with 3D buildings and real terrain, and the model's water on top.
+- **Places:** type one of 1,332 names or use a quick button. The map flies there and shows the model's depth. Click anywhere for the depth at that point.
+- **Controls:** storm, simulation or AI, time, play, deepest water, water opacity, buildings, terrain exaggeration.
+- **Limits:** each water square is one 150 m model cell, not a street, and is placed within about 37 m of its true position. The flood model does not include buildings. Many building heights are not tagged in OpenStreetMap.
+- **Code:** MapLibre GL JS 6.23.0 is vendored in `viewer/vendor/maplibre/`. `refreshDrape()` in `map.js` uses a MapLibre internal, so run the test after updating the library.
+- **Test:** `python scripts/browser_check_map.py` (screenshots in `docs/map/`).
+
 ## Stage prototypes: 3D-2, 3D-3, 3D-4 (`viewer/stages.html`)
 
 A separate page, open at http://localhost:8766/stages.html. It is **not linked from the pitch viewer**. Every tab carries a red banner: "PROTOTYPE WITH MOCK DATA. Locations are real, values are not… Not a warning system. Not used in any score." The 3D view also carries a watermark. Every assumed value is in `configs/stages_assumptions.yaml`, which also generates the page's Assumptions tab.
@@ -50,7 +60,7 @@ GHMC/TGRAC layers (licence unclear) are used only to pick tile locations. They a
 `vercel.json` serves the `viewer/` folder as a static site: framework "Other", `outputDirectory: viewer`, no build step. The `.gz` data files are served as `application/octet-stream`, and the pages send `X-Robots-Tag: noindex`.
 
 1. In Vercel: **Add New → Project → Import** `gojosatorou999/hyderabad-flood-3d`. The repo is private, so allow Vercel's GitHub app to see it. Keep the preset "Other" and leave the build settings empty, since `vercel.json` sets them.
-2. Deploy. `/` is the pitch viewer and `/stages.html` is the prototypes page.
+2. Deploy. `/` is the pitch viewer, `/map.html` is the real 3D map and `/stages.html` is the prototypes page.
 3. Use Git deploys, not `vercel deploy` from the command line: the CLI upload limit on the free Hobby plan is 100 MB, and `viewer/` is close to that.
 4. After the first deploy, open `/` and check that the storms load. If you see "Could not load data", look in the browser's network tab for a `.gz` response with `Content-Encoding: gzip`; tell us and we will rename the files.
 5. **Before making it public**, decide on the data terms. A public site republishes OpenStreetMap-derived data (ODbL: attribution and share-alike), Google Open Buildings (CC BY 4.0: attribution) and the Copernicus DEM (attribution). The credits are on both pages. To keep it to the team, turn on Vercel **Deployment Protection** (Vercel Authentication or a password) in the project settings.
