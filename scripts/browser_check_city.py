@@ -32,13 +32,13 @@ def main():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietHandler, directory=VIEWER))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     os.makedirs(SHOTS, exist_ok=True)
-    errors, external = [], []
+    errors, external, requested = [], [], []
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome", headless=True)
         pg = b.new_page(viewport={"width": 1440, "height": 900})
         pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         pg.on("pageerror", lambda e: errors.append(str(e)))
-        pg.on("request", lambda r: external.append(r.url) if not r.url.startswith(f"http://127.0.0.1:{srv.server_port}/") and not r.url.startswith("data:") else None)
+        pg.on("request", lambda r: (requested.append(r.url), external.append(r.url) if not r.url.startswith(f"http://127.0.0.1:{srv.server_port}/") and not r.url.startswith("data:") else None))
         pg.goto(f"http://127.0.0.1:{srv.server_port}/")
         pg.wait_for_selector("#status", state="hidden", timeout=180000)
         pg.wait_for_function("document.getElementById('bldgNote').textContent.length > 40", timeout=240000)
@@ -66,8 +66,28 @@ def main():
         ex = pg.locator("#exag")
         ex.fill("6"); ex.dispatch_event("input"); pg.wait_for_timeout(1500)
         check(pg.inner_text("#exagVal") == "×6", "height slider still works with buildings (×6)")
+        pg.wait_for_timeout(3000)
+        check(any(u.endswith("/data/city/basemap_4k.jpg") for u in requested) and any(u.endswith("/data/city/basemap.jpg") for u in requested),
+              "desktop: loads the 4096 px map first, then upgrades to the 8192 px map")
         check(not errors, f"no console errors ({errors[:3] or 'none'})")
         check(not external, f"no requests outside the local server ({external[:3] or 'none'})")
+        # phone pass: touch screen, small viewport -> 4096 px map only, fewer 3D buildings
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, device_scale_factor=2)
+        mp = ctx.new_page()
+        merr, mreq = [], []
+        mp.on("console", lambda m: merr.append(m.text) if m.type == "error" else None)
+        mp.on("pageerror", lambda e: merr.append(str(e)))
+        mp.on("request", lambda r: mreq.append(r.url))
+        mp.goto(f"http://127.0.0.1:{srv.server_port}/")
+        mp.wait_for_function("document.getElementById('bldgNote').textContent.length > 40", timeout=240000)
+        mp.wait_for_timeout(3000)
+        check("On this device only the 40,000 largest" in mp.inner_text("#bldgNote"), "phone: only the 40,000 largest buildings are drawn, and the note says so")
+        check(any(u.endswith("basemap_4k.jpg") for u in mreq) and not any(u.endswith("/data/city/basemap.jpg") for u in mreq),
+              "phone: uses the 4096 px map and never downloads the 8 MB one")
+        check(mp.locator("#basemap button.on").get_attribute("data-v") == "osm", "phone: the city map is shown")
+        check(not merr, f"phone: no console errors ({merr[:3] or 'none'})")
+        mp.screenshot(path=os.path.join(SHOTS, "city_phone.png"))
+        ctx.close()
         b.close()
     srv.shutdown()
     if fails:

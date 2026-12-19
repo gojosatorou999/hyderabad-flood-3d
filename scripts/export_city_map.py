@@ -258,7 +258,10 @@ def main():
     dom_big = ndimage.map_coordinates(dom, np.meshgrid(rr, cc, indexing="ij"), order=0)
     img = np.where(dom_big[..., None] > 0.5, img, img * 0.6 + 255 * 0.4)
     os.makedirs(OUT, exist_ok=True)
-    Image.fromarray(np.clip(img, 0, 255).astype("uint8")).save(os.path.join(OUT, "basemap.jpg"), quality=85, optimize=True)
+    big = Image.fromarray(np.clip(img, 0, 255).astype("uint8"))
+    big.save(os.path.join(OUT, "basemap.jpg"), quality=85, optimize=True)
+    small = big.resize((4096, round(4096 * H / W)), Image.LANCZOS)      # loads first and fits phones / Safari limits
+    small.save(os.path.join(OUT, "basemap_4k.jpg"), quality=85, optimize=True)
 
     # 3D boxes: the largest N_3D footprints; real height from OSM where its polygon holds the centroid
     xs, ys = np.concatenate(keep["x"]), np.concatenate(keep["y"])
@@ -300,6 +303,7 @@ def main():
     meta = dict(
         n_boxes=int(len(xs)), n_real_height=int(real.sum()), n_footprints_on_map=int(n_all), min_area_3d_m2=round(float(area.min()), 1),
         layout=["col", "row", "length_m", "width_m", "angle_rad", "height_m"], map=dict(file="basemap.jpg", width=W, height=H, m_per_px=round(px_m, 3)),
+        map_small=dict(file="basemap_4k.jpg", width=small.size[0], height=small.size[1]),
         label=(f"Map drawn from OpenStreetMap data ({layer_text(layers)}) and Google Open Buildings footprints. "
                f"3D: the {len(xs):,} largest of {n_all:,} footprints. Heights: OSM where tagged ({int(real.sum()):,} buildings, REAL); "
                "all others ASSUMED from footprint area (2-5 storeys x 3 m). Buildings are context only: the flood model on this page does not include them."),

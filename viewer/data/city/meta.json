@@ -28,5 +28,10 @@
   "rail_parks": false,
   "water_fallback": "Lakeer Waterbodies.geojson (OpenStreetMap)"
  },
- "fetched": "2026-12-19"
+ "fetched": "2026-12-19",
+ "map_small": {
+  "file": "basemap_4k.jpg",
+  "width": 4096,
+  "height": 3918
+ }
 }

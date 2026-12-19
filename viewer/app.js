@@ -77,10 +77,20 @@ async function baseTexture() {
 }
 
 // City map (drawn from OSM data + Open Buildings footprints by scripts/export_city_map.py); falls back to the hillshade if absent
-async function cityTexture() {
+// phones, tablets and low-memory devices get the 4096 px map and fewer 3D buildings
+const LOWPOWER = (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 900) || (navigator.deviceMemory !== undefined && navigator.deviceMemory < 4);
+const LOWPOWER_BUILDINGS = 40000;
+let noteTimer = 0;
+function flash(msg, ms = 8000) {
+  status(msg);
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => status(''), ms);
+}
+
+async function cityTexture(file) {
   try {
     const img = new Image();
-    img.src = 'data/city/basemap.jpg';
+    img.src = `data/city/${file}`;
     await img.decode();
     const max = renderer.capabilities.maxTextureSize;
     let src = img;
@@ -96,9 +106,19 @@ async function cityTexture() {
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     return tex;
   } catch (e) {
-    console.warn('city map not available, using the hillshade', e);
+    console.warn(`city map ${file} could not be loaded`, e);
     return null;
   }
+}
+
+async function upgradeCityMap() {
+  if (LOWPOWER || renderer.capabilities.maxTextureSize < 8192 || !TEX.osm) return;
+  const big = await cityTexture('basemap.jpg');
+  if (!big) return;
+  const was = terrain.material.map === TEX.osm;
+  TEX.osm.dispose();
+  TEX.osm = big;
+  if (was) setBase('osm');
 }
 
 let buildings = null, BLD = null;
@@ -113,6 +133,7 @@ async function loadBuildings() {
     $('bldg').disabled = true; $('bldg').checked = false; $('bldgLegend').style.display = 'none';
     return;
   }
+  if (LOWPOWER && BLD.n > LOWPOWER_BUILDINGS) BLD.n = LOWPOWER_BUILDINGS;     // boxes are sorted largest first
   const geo = new THREE.BoxGeometry(1, 1, 1);
   geo.translate(0, 0.5, 0);
   buildings = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), BLD.n);
@@ -122,7 +143,7 @@ async function loadBuildings() {
   scene.add(buildings);
   placeBuildings();
   buildings.visible = $('bldg').checked;
-  $('bldgNote').textContent = BLD.meta.label;
+  $('bldgNote').textContent = BLD.meta.label + (BLD.n < BLD.meta.n_boxes ? ` On this device only the ${BLD.n.toLocaleString()} largest are drawn in 3D.` : '');
 }
 
 function groundAt(c, r) {
@@ -552,7 +573,12 @@ async function init() {
   ZREF = M3.ground_min_m;
   S.exag = CFG.exaggeration;
   renderer = new THREE.WebGLRenderer({ antialias: true });
-  const [hill, osm] = await Promise.all([baseTexture(), cityTexture()]);
+  renderer.domElement.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    status('The graphics card ran out of memory. Reload the page; on this device, switch to "Hillshade" or turn off 3D buildings.');
+  });
+  status('Loading city map…');
+  const [hill, osm] = await Promise.all([baseTexture(), cityTexture('basemap_4k.jpg')]);
   TEX.hill = hill;
   if (osm) TEX.osm = osm;
   buildScene(TEX.osm || hill);
@@ -562,7 +588,11 @@ async function init() {
   resize();
   requestAnimationFrame(loop);
   await loadStorm($('storm').value);
+  if (!osm) flash('The city map could not be loaded on this device, so the hillshade is shown instead.');
+  status(osm ? 'Loading 3D buildings…' : '');
   await loadBuildings();
+  status('');
+  if (osm) upgradeCityMap();
 }
 
 init().catch(fail);
